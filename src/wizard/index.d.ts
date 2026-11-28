@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
 
 export type WizardOrientation = "vertical" | "horizontal";
-export type WizardNavVariant = "sideNav" | "list";
 
+/** Props forwarded to the native `SideNav` in vertical orientation. */
 export interface WizardSideNavProps {
+  /** Heading above the step list; also the nav landmark's accessible label. */
   headingText?: string;
+  /** Accessible label for the nav landmark (default "Steps"). */
   "aria-label"?: string;
   variant?: "default" | "on-dark";
+  /** Render a divider above the navigation. */
   divider?: boolean;
-  [key: string]: unknown;
+  testId?: string;
 }
 
 export type WizardValues = Record<string, unknown>;
@@ -54,8 +57,12 @@ export interface WizardFooterContext extends WizardStepContext {
 export interface WizardStep {
   /** Stable identifier. Falls back to `step-<index>` when omitted. */
   id?: string | number;
-  /** Card heading. NOTE: the native Accordion (collapsible mode) only accepts a string title — a non-string node falls back to "Getting started". */
-  title?: ReactNode | string;
+  /**
+   * Step title. Rendered as the step header; flattened to plain text for the
+   * native SideNavItem / StepIndicator labels (which only accept strings).
+   * Falls back to the step id.
+   */
+  title?: ReactNode;
   description?: ReactNode;
   /** Optional steps never block jump-ahead reachability in linear mode. */
   optional?: boolean;
@@ -68,10 +75,11 @@ export interface WizardStep {
   validate?: (ctx: WizardStepContext) => true | string | boolean | null | undefined;
 }
 
+/** Props forwarded to the native `StepIndicator` in horizontal orientation. */
 export interface WizardStepIndicatorProps {
   circleSize?: "xs" | "sm" | "md" | "lg" | "xl";
   variant?: "default" | "compact" | "flush";
-  [key: string]: unknown;
+  testId?: string;
 }
 
 export interface WizardProps {
@@ -99,9 +107,7 @@ export interface WizardProps {
   navFlex?: number;
   /** Flex ratio of the vertical content column. */
   contentFlex?: number;
-  /** Vertical step-nav renderer: native SideNav (default on SDK 1.2+) or legacy Flex list. */
-  navVariant?: WizardNavVariant;
-  /** Extra props forwarded to the native SideNav when orientation="vertical" and navVariant="sideNav". */
+  /** Extra props forwarded to the native SideNav when orientation="vertical". */
   sideNavProps?: WizardSideNavProps;
   /** Extra props for the native StepIndicator (horizontal orientation). */
   stepIndicatorProps?: WizardStepIndicatorProps;
@@ -122,22 +128,34 @@ export interface OnboardingChecklistItem {
   description?: ReactNode;
   /** Drives the success marker and the progress bar. */
   done?: boolean;
+  /** Renders the title as a native navigation Link (takes precedence over onItemClick). */
+  href?: string | { url: string; external?: boolean };
   /** Inline CTA shown on incomplete rows (and done rows with showCompletedActions). */
   action?: OnboardingChecklistAction;
   [key: string]: unknown;
 }
 
 export interface OnboardingChecklistLabels {
+  /** ProgressBar value description. Default `"{done} of {total} complete"`. */
   progress?: (done: number, total: number) => string;
+  /** Accordion title when `title` is missing or has no text. Default "Getting started". */
+  defaultTitle?: string;
+  /** Collapsible-mode Accordion title. Default `"{title} ({done}/{total})"`. */
+  accordionTitle?: (title: string, done: number, total: number) => string;
 }
 
 export interface OnboardingChecklistProps {
   items?: OnboardingChecklistItem[];
+  /**
+   * Card heading. In collapsible mode the native Accordion title only accepts
+   * strings, so ReactNode titles are flattened to their text.
+   */
   title?: ReactNode;
+  /** Microcopy under the heading (top of the Accordion body in collapsible mode). */
   description?: ReactNode;
   /** Show the ProgressBar headline. */
   progress?: boolean;
-  /** When provided, item titles render as Links invoking this with the item. */
+  /** When provided, item titles without `href` render as link-styled Buttons invoking this with the item. */
   onItemClick?: (item: OnboardingChecklistItem) => void;
   /** Wrap the checklist in an Accordion (open while incomplete by default). */
   collapsible?: boolean;
@@ -149,3 +167,45 @@ export interface OnboardingChecklistProps {
 }
 
 export declare function OnboardingChecklist(props: OnboardingChecklistProps): ReactNode;
+
+// ---------------------------------------------------------------------------
+// Pure step-flow helpers (wizardState) — the same rules Wizard and
+// OnboardingChecklist use, exposed for custom flows and tests.
+// ---------------------------------------------------------------------------
+
+/** A step after normalization: always carries a string `id`. */
+export type NormalizedWizardStep = WizardStep & { id: string };
+export type WizardStepStatus = "complete" | "current" | "upcoming";
+
+export interface WizardReachabilityOptions {
+  currentIndex?: number;
+  completedIds?: string[];
+  allowJumpAhead?: boolean;
+}
+
+/** Drop nullish entries and guarantee a string `id` (falls back to `step-<index>`). */
+export declare function normalizeWizardSteps(steps: WizardStep[] | null | undefined): NormalizedWizardStep[];
+/** Resolve a step id or zero-based index to an index; -1 when it doesn't resolve. */
+export declare function findStepIndex(steps: NormalizedWizardStep[], stepOrId: string | number | null | undefined): number;
+/** Like findStepIndex, returning `fallback` (default 0) when unresolved. */
+export declare function resolveStepIndex(steps: NormalizedWizardStep[], stepOrId: string | number | null | undefined, fallback?: number): number;
+export declare function isStepComplete(completedIds: string[] | null | undefined, stepId: string | number | null | undefined): boolean;
+/** New completed-ids array with `stepId` added (same array when already present). */
+export declare function completeStep(completedIds: string[] | null | undefined, stepId: string | number | null | undefined): string[];
+export declare function getStepStatus(
+  steps: NormalizedWizardStep[],
+  index: number,
+  options?: { currentIndex?: number; completedIds?: string[] }
+): WizardStepStatus;
+/** Linear reachability: back is never gated; forward requires prior required steps complete. */
+export declare function isStepReachable(steps: NormalizedWizardStep[], targetIndex: number, options?: WizardReachabilityOptions): boolean;
+export declare function getNextIndex(steps: NormalizedWizardStep[], currentIndex: number): number;
+export declare function getBackIndex(currentIndex: number): number;
+/** Run a step's validate(ctx): the error string, or null when it passes. */
+export declare function validateStep(step: WizardStep | null | undefined, ctx: WizardStepContext): string | null;
+/** Completed steps over total steps as a 0-100 integer. */
+export declare function getCompletionPercent(steps: NormalizedWizardStep[], completedIds: string[] | null | undefined): number;
+export declare function getStepNames(steps: NormalizedWizardStep[]): string[];
+export declare function getChecklistProgress(
+  items: OnboardingChecklistItem[] | null | undefined
+): { done: number; total: number; percent: number };

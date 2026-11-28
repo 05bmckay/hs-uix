@@ -9,7 +9,7 @@
 // One component, two modes:
 //   STATIC  — no children: <Skeleton variant="text" lines={3}/> draws a
 //             placeholder. Composite variants (table/board/list/form/
-//             keyvalue/stats/input/chip/block) compose the primitives.
+//             keyvalue/stats/input/chip/block/split) compose the primitives.
 //   WRAPPER — with children: <Skeleton loading={...}>{content}</Skeleton>
 //             renders children when loading is false; while true it never
 //             renders them — it reads each child element's component name and
@@ -20,6 +20,7 @@
 
 import React from "react";
 import { Flex, Image } from "@hubspot/ui-extensions";
+import { PageBreadcrumbs, PageHeader } from "@hubspot/ui-extensions/pages";
 import { makeSkeletonDataUri } from "./skeletonSvg.js";
 import {
   applySpecOverrides,
@@ -29,17 +30,42 @@ import {
 
 const DEFAULT_ALT = "Loading";
 
+// Native compound components (PageHeader, PageBreadcrumbs) are anonymous
+// wrapper functions, so their element type carries no name — resolve them by
+// identity instead.
+const COMPOUND_TYPE_NAMES = new Map([
+  [PageHeader, "PageHeader"],
+  [PageBreadcrumbs, "PageBreadcrumbs"],
+]);
+
+const elementTypeName = (type) =>
+  COMPOUND_TYPE_NAMES.get(type) ?? resolveElementTypeName(type);
+
 // Variants drawn directly by makeSkeletonDataUri; everything else is a
 // composite rendered by renderShape below.
 const PRIMITIVE_VARIANTS = new Set(["text", "box", "circle"]);
 
-const renderShape = (spec, key) => {
+// Composite shapes draw many images. Only the first carries the accessible
+// label — the rest are decorative (alt="") so screen readers announce one
+// "Loading" per placeholder instead of one per bar.
+const altPicker = (alt) => {
+  let used = false;
+  return () => {
+    if (used) return "";
+    used = true;
+    return alt;
+  };
+};
+
+const renderShape = (spec, key, alt = DEFAULT_ALT) => {
+  const nextAlt = altPicker(alt);
   switch (spec.kind) {
     case "table":
       return React.createElement(SkeletonTable, {
         key,
         rows: spec.rows ?? 4,
         columns: spec.columns ?? 3,
+        alt: nextAlt(),
       });
     case "board":
       return React.createElement(
@@ -49,12 +75,13 @@ const renderShape = (spec, key) => {
           React.createElement(
             Flex,
             { key: `lane-${c}`, direction: "column", gap: "sm" },
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: "sm" }),
+            React.createElement(Skeleton, { variant: "text", lines: 1, width: "sm", alt: nextAlt() }),
             ...Array.from({ length: spec.cardsPerColumn ?? 3 }, (_, i) =>
               React.createElement(SkeletonBox, {
                 key: `card-${i}`,
                 width: "sm",
                 height: 64,
+                alt: nextAlt(),
               })
             )
           )
@@ -68,8 +95,8 @@ const renderShape = (spec, key) => {
           React.createElement(
             Flex,
             { key: `item-${i}`, direction: "row", gap: "sm", align: "center" },
-            React.createElement(SkeletonCircle, { size: 32 }),
-            React.createElement(SkeletonText, { lines: 2, width: "md", height: 10, gap: 6 })
+            React.createElement(SkeletonCircle, { size: 32, alt: nextAlt() }),
+            React.createElement(SkeletonText, { lines: 2, width: "md", height: 10, gap: 6, alt: nextAlt() })
           )
         )
       );
@@ -81,13 +108,13 @@ const renderShape = (spec, key) => {
           React.createElement(
             Flex,
             { key: `field-${i}`, direction: "column", gap: "xs" },
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: 80, height: 10 }),
-            React.createElement(SkeletonBox, { width: "lg", height: 32 })
+            React.createElement(Skeleton, { variant: "text", lines: 1, width: 80, height: 10, alt: nextAlt() }),
+            React.createElement(SkeletonBox, { width: "lg", height: 32, alt: nextAlt() })
           )
         )
       );
     case "input":
-      return renderShape({ kind: "form", rows: 1 }, key);
+      return renderShape({ kind: "form", rows: 1 }, key, alt);
     case "keyvalue":
       return React.createElement(
         Flex,
@@ -96,33 +123,60 @@ const renderShape = (spec, key) => {
           React.createElement(
             Flex,
             { key: `pair-${i}`, direction: "row", gap: "md" },
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: 80 }),
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: 140 })
+            React.createElement(Skeleton, { variant: "text", lines: 1, width: 80, alt: nextAlt() }),
+            React.createElement(Skeleton, { variant: "text", lines: 1, width: 140, alt: nextAlt() })
           )
         )
       );
     case "stats":
       return React.createElement(
         Flex,
-        { key, direction: "row", gap: "lg" },
+        { key, direction: "row", gap: "lg", wrap: "wrap" },
         ...Array.from({ length: spec.columns ?? 3 }, (_, i) =>
           React.createElement(
             Flex,
             { key: `stat-${i}`, direction: "column", gap: "xs" },
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: 60, height: 10 }),
-            React.createElement(SkeletonBox, { width: 100, height: 28 })
+            React.createElement(Skeleton, { variant: "text", lines: 1, width: 60, height: 10, alt: nextAlt() }),
+            React.createElement(SkeletonBox, { width: 100, height: 28, alt: nextAlt() })
           )
         )
       );
+    case "split":
+      // Side navigation + workspace (MasterDetailPage, SettingsPage shells).
+      return React.createElement(
+        Flex,
+        { key, direction: "row", gap: "lg", align: "start" },
+        React.createElement(
+          Flex,
+          { key: "nav", direction: "column", gap: "sm" },
+          ...Array.from({ length: spec.rows ?? 5 }, (_, i) =>
+            React.createElement(Skeleton, {
+              key: `nav-${i}`,
+              variant: "text",
+              lines: 1,
+              width: "sm",
+              alt: nextAlt(),
+            })
+          )
+        ),
+        React.createElement(
+          Flex,
+          { key: "main", direction: "column", gap: "md" },
+          React.createElement(Skeleton, { variant: "text", lines: 1, width: "md", height: 18, alt: nextAlt() }),
+          React.createElement(SkeletonText, { lines: 3, width: "lg", alt: nextAlt() }),
+          React.createElement(SkeletonBox, { width: "lg", height: spec.height ?? 160, alt: nextAlt() })
+        )
+      );
     case "chip":
-      return React.createElement(SkeletonBox, { key, width: 96, height: 24, radius: 12 });
+      return React.createElement(SkeletonBox, { key, width: 96, height: 24, radius: 12, alt: nextAlt() });
     case "block":
-      return React.createElement(SkeletonBox, { key, width: "lg", height: spec.height ?? 160 });
+      return React.createElement(SkeletonBox, { key, width: "lg", height: spec.height ?? 160, alt: nextAlt() });
     case "text":
     default:
       return React.createElement(SkeletonText, {
         key,
         lines: spec.lines ?? 3,
+        alt: nextAlt(),
         ...(spec.height != null ? { height: spec.height } : {}),
       });
   }
@@ -137,7 +191,7 @@ const renderShape = (spec, key) => {
  *   skeleton  — your own placeholder node(s); skips auto-inference.
  *   variant   — override the inferred shape: "table" | "board" | "list" |
  *               "form" | "keyvalue" | "stats" | "input" | "chip" | "block" |
- *               "text" | "box" | "circle".
+ *               "split" | "text" | "box" | "circle".
  *   rows / columns / lines / height — refine the shape's sizing.
  *   Recognized children get tailored placeholders sized from their own props:
  *   hs-uix DataTable/CrmDataTable, Kanban/CrmKanban, Feed, FormBuilder,
@@ -161,8 +215,10 @@ const renderShape = (spec, key) => {
  *   columns        — "box" only: split the block into N equal cells.
  *   columnGap      — "box" only: px between cells (default 16).
  *   fill           — placeholder color (default SKELETON_FILL).
- *   alt            — accessible label on the underlying <Image> (default "Loading").
- *   ...rest        — forwarded to the underlying native <Image>.
+ *   alt            — accessible label (default "Loading"). Composite shapes
+ *                    put it on their first image only; the rest are alt="".
+ *   href / onClick / testId — forwarded to the underlying native <Image>
+ *                    (primitive variants only).
  */
 export const Skeleton = ({
   loading = false,
@@ -180,7 +236,9 @@ export const Skeleton = ({
   fill,
   rows,
   alt = DEFAULT_ALT,
-  ...rest
+  href,
+  onClick,
+  testId,
 }) => {
   const childNodes = React.Children.toArray(children);
 
@@ -191,9 +249,9 @@ export const Skeleton = ({
     const overrides = { variant, rows, columns, lines, height };
     const shapes = childNodes.map((node, i) => {
       const inferred = React.isValidElement(node)
-        ? inferSkeletonSpec(resolveElementTypeName(node.type), node.props)
+        ? inferSkeletonSpec(elementTypeName(node.type), node.props)
         : inferSkeletonSpec(null, {});
-      return renderShape(applySpecOverrides(inferred, overrides), `skeleton-${i}`);
+      return renderShape(applySpecOverrides(inferred, overrides), `skeleton-${i}`, alt);
     });
     if (shapes.length === 1) return shapes[0];
     return React.createElement(Flex, { direction: "column", gap: "lg" }, ...shapes);
@@ -203,7 +261,9 @@ export const Skeleton = ({
   const kind = variant ?? "text";
   if (!PRIMITIVE_VARIANTS.has(kind)) {
     return renderShape(
-      applySpecOverrides({ kind }, { rows, columns, lines, height })
+      applySpecOverrides({ kind }, { rows, columns, lines, height }),
+      undefined,
+      alt
     );
   }
 
@@ -220,7 +280,15 @@ export const Skeleton = ({
     columnGap,
     fill,
   });
-  return React.createElement(Image, { src, width: w, height: h, alt, ...rest });
+  return React.createElement(Image, {
+    src,
+    width: w,
+    height: h,
+    alt,
+    ...(href != null ? { href } : {}),
+    ...(onClick != null ? { onClick } : {}),
+    ...(testId != null ? { testId } : {}),
+  });
 };
 Skeleton.displayName = "Skeleton";
 
@@ -235,6 +303,7 @@ Skeleton.displayName = "Skeleton";
  */
 export const SkeletonText = ({ lines = 3, width = "md", ...rest }) =>
   React.createElement(Skeleton, { variant: "text", lines, width, ...rest });
+SkeletonText.displayName = "SkeletonText";
 
 /**
  * <SkeletonBox /> — solid block placeholder for images, charts, tiles.
@@ -246,6 +315,7 @@ export const SkeletonText = ({ lines = 3, width = "md", ...rest }) =>
  */
 export const SkeletonBox = ({ width = "md", height = 96, ...rest }) =>
   React.createElement(Skeleton, { variant: "box", width, height, ...rest });
+SkeletonBox.displayName = "SkeletonBox";
 
 /**
  * <SkeletonCircle /> — disc placeholder for avatars and icon slots.
@@ -256,6 +326,7 @@ export const SkeletonBox = ({ width = "md", height = 96, ...rest }) =>
  */
 export const SkeletonCircle = ({ size = 40, ...rest }) =>
   React.createElement(Skeleton, { variant: "circle", width: size, height: size, ...rest });
+SkeletonCircle.displayName = "SkeletonCircle";
 
 /**
  * <SkeletonTable /> — a Flex column of row skeletons approximating a table:
@@ -270,8 +341,9 @@ export const SkeletonCircle = ({ size = 40, ...rest }) =>
  *   gap       — Flex gap token between rows (default "sm").
  *   radius    — cell corner radius px (default 3).
  *   fill      — placeholder color.
- *   alt       — accessible label applied to each row image (default "Loading table").
- *   ...rest   — forwarded to the wrapping <Flex>.
+ *   alt       — accessible label on the first row image (default "Loading
+ *               table"); later rows are decorative (alt="").
+ *   align / alignSelf / testId — forwarded to the wrapping <Flex>.
  */
 export const SkeletonTable = ({
   rows = 4,
@@ -283,12 +355,20 @@ export const SkeletonTable = ({
   radius,
   fill,
   alt = "Loading table",
-  ...rest
+  align,
+  alignSelf,
+  testId,
 }) => {
   const count = Math.max(1, Math.floor(rows) || 1);
   return React.createElement(
     Flex,
-    { direction: "column", gap, ...rest },
+    {
+      direction: "column",
+      gap,
+      ...(align != null ? { align } : {}),
+      ...(alignSelf != null ? { alignSelf } : {}),
+      ...(testId != null ? { testId } : {}),
+    },
     ...Array.from({ length: count }, (_, i) =>
       React.createElement(Skeleton, {
         key: `skeleton-row-${i}`,
@@ -299,8 +379,10 @@ export const SkeletonTable = ({
         columnGap,
         radius,
         fill,
-        alt,
+        // One announcement per table: later rows are decorative.
+        alt: i === 0 ? alt : "",
       })
     )
   );
 };
+SkeletonTable.displayName = "SkeletonTable";

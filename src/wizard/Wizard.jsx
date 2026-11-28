@@ -11,17 +11,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import * as HubSpot from "@hubspot/ui-extensions";
 import {
   Alert,
   Box,
   Button,
   Flex,
-  Link,
+  SideNav,
+  SideNavItem,
   StepIndicator,
-  Text,
 } from "@hubspot/ui-extensions";
-import { Icon } from "../common-components/Icon.js";
 import { SectionHeader } from "../common-components/SectionHeader.js";
 import {
   normalizeWizardSteps,
@@ -44,13 +42,12 @@ const DEFAULT_LABELS = {
   errorTitle: "Can't continue yet",
 };
 
-// Nav markers: done steps get the success check, the active step a filled
-// circle, future steps a hollow one (consistent glyph widths — see the
-// custom-timeline pattern in the UI standards KB).
-const STATUS_ICONS = {
-  complete: { name: "checkCircle", color: "success" },
-  current: { name: "circleFilled", color: "inherit" },
-  upcoming: { name: "circleHollow", color: "inherit" },
+// SideNav status dots: done steps read as success, the active step as info,
+// everything else stays neutral.
+const statusDotFor = (status, isCurrent) => {
+  if (status === "complete") return "success";
+  if (isCurrent) return "info";
+  return "default";
 };
 
 /**
@@ -69,8 +66,8 @@ const STATUS_ICONS = {
  *   validate passes.
  * - defaultValues / onValuesChange: initial contents of the shared values bag
  *   and a change observer. The Wizard owns the bag via useState.
- * - orientation: "vertical" (default — side step-nav built from Flex/Icon/Text)
- *   or "horizontal" (native StepIndicator above the content).
+ * - orientation: "vertical" (default — native SideNav / SideNavItem step nav
+ *   beside the content) or "horizontal" (native StepIndicator above it).
  * - showStepNav: render the step nav (default true).
  * - allowJumpAhead: let users click any future step without completing the
  *   ones before it (default false — linear).
@@ -81,6 +78,8 @@ const STATUS_ICONS = {
  *   carries { isFirst, isLast, error, labels }.
  * - navFlex / contentFlex: flex ratios for the vertical layout's nav and
  *   content columns (default 1 / 3).
+ * - sideNavProps: extra props spread onto the native SideNav in vertical
+ *   orientation (e.g. headingText, divider).
  * - stepIndicatorProps: extra props spread onto the native StepIndicator in
  *   horizontal orientation (e.g. variant="compact", circleSize).
  *
@@ -105,7 +104,6 @@ export const Wizard = ({
   renderFooter,
   navFlex = 1,
   contentFlex = 3,
-  navVariant = "sideNav",
   sideNavProps,
   stepIndicatorProps,
 }) => {
@@ -170,7 +168,10 @@ export const Wizard = ({
 
   function goNext() {
     if (!currentStep) return;
-    const validationError = validateStep(currentStep, ctx);
+    // Read the bag through the ref so `setValues(...); goNext()` in a single
+    // handler validates and completes with the values it just wrote.
+    const latestValues = valuesRef.current;
+    const validationError = validateStep(currentStep, { ...ctx, values: latestValues });
     if (validationError) {
       setError(validationError);
       return;
@@ -180,7 +181,7 @@ export const Wizard = ({
     setCompletedIds(nextCompleted);
     const nextIndex = getNextIndex(steps, currentIndex);
     if (nextIndex === -1) {
-      if (onComplete) onComplete(values);
+      if (onComplete) onComplete(latestValues);
     } else {
       moveTo(nextIndex);
     }
@@ -202,33 +203,28 @@ export const Wizard = ({
   const isLast = currentIndex === steps.length - 1;
 
   // ── Step nav ──────────────────────────────────────────────────────────────
-  const SideNavComp = HubSpot.SideNav;
-  const SideNavItemComp = HubSpot.SideNavItem;
-  const useSideNav = navVariant === "sideNav" && SideNavComp && SideNavItemComp;
+  // Native SideNav / StepIndicator need string titles; ReactNode titles are
+  // flattened to text (falling back to the step id).
+  const stepNames = getStepNames(steps);
 
-  const verticalNav = useSideNav ? (
-    <SideNavComp
-      value={currentStep.id}
-      aria-label="Steps"
-      {...(sideNavProps || {})}
-    >
+  const verticalNav = (
+    <SideNav value={currentStep.id} aria-label="Steps" {...(sideNavProps || {})}>
       {steps.map((s, i) => {
         const status = getStepStatus(steps, i, { currentIndex, completedIds });
+        const isCurrent = i === currentIndex;
         const reachable = isStepReachable(steps, i, {
           currentIndex,
           completedIds,
           allowJumpAhead,
         });
-        const isCurrent = i === currentIndex;
-        const stepTitle = typeof s.title === "string" ? s.title : String(s.title ?? s.id);
         return (
-          <SideNavItemComp
+          <SideNavItem
             key={s.id}
             value={s.id}
-            title={stepTitle}
+            title={stepNames[i]}
             active={isCurrent}
             disabled={!reachable && !isCurrent}
-            statusDot={status === "complete" ? "success" : isCurrent ? "info" : "default"}
+            statusDot={statusDotFor(status, isCurrent)}
             count={s.optional ? labels.optional : undefined}
             onClick={() => {
               if (reachable && !isCurrent) goTo(i);
@@ -236,44 +232,16 @@ export const Wizard = ({
           />
         );
       })}
-    </SideNavComp>
-  ) : (
-    <Flex direction="column" gap="sm">
-      {steps.map((s, i) => {
-        const status = getStepStatus(steps, i, { currentIndex, completedIds });
-        const marker = STATUS_ICONS[i === currentIndex ? "current" : status];
-        const reachable = isStepReachable(steps, i, {
-          currentIndex,
-          completedIds,
-          allowJumpAhead,
-        });
-        const isCurrent = i === currentIndex;
-        return (
-          <Flex key={s.id} direction="row" align="center" gap="xs" wrap="nowrap">
-            <Icon name={marker.name} color={marker.color} size="sm" />
-            <Flex direction="column" gap="flush">
-              {reachable && !isCurrent ? (
-                <Link onClick={() => goTo(i)}>{s.title ?? s.id}</Link>
-              ) : (
-                <Text format={isCurrent ? { fontWeight: "demibold" } : undefined}>
-                  {s.title ?? s.id}
-                </Text>
-              )}
-              {s.optional ? <Text variant="microcopy">{labels.optional}</Text> : null}
-            </Flex>
-          </Flex>
-        );
-      })}
-    </Flex>
+    </SideNav>
   );
 
   const horizontalNav = (
     <StepIndicator
       currentStep={currentIndex}
-      stepNames={getStepNames(steps)}
+      stepNames={stepNames}
       direction="horizontal"
       onClick={(i) => goTo(i)}
-      {...stepIndicatorProps}
+      {...(stepIndicatorProps || {})}
     />
   );
 
@@ -323,3 +291,4 @@ export const Wizard = ({
     </Flex>
   );
 };
+Wizard.displayName = "Wizard";

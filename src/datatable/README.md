@@ -35,6 +35,7 @@ That's a searchable, sortable, paginated table with auto-sized columns in 5 line
 - Click-to-sort headers with three-state cycling (none, ascending, descending)
 - Client-side or server-side pagination with configurable page size, visible page buttons, and First/Last navigation
 - Collapsible row groups with per-column aggregation functions
+- Expandable detail rows (`renderExpandedRow`) with chevron, row-click, or combined toggles, accordion mode, and controlled/uncontrolled state
 - Row selection via checkboxes with client/server-aware "Select all" behavior and optional parent callback for dataset-level selection flows
 - Selection action bar with selected count, select/deselect all, and custom bulk action buttons
 - Per-row actions via `rowActions` (static array or dynamic function), with optional hide-on-selection behavior
@@ -593,6 +594,80 @@ groupBy={{
 
 ---
 
+### Row expansion (detail rows)
+
+Pass `renderExpandedRow` to give each row an expandable detail panel. The panel renders in its own row directly under the data row — aligned under the data columns and spanning through the row-actions column — so it works inside groups, alongside selection, and across pagination (expansion is keyed by `rowIdField`).
+
+```jsx
+import React, { useState } from "react";
+import { Flex, Text, hubspot } from "@hubspot/ui-extensions";
+import { DataTable } from "hs-uix/datatable";
+import { KeyValueList } from "hs-uix/common-components";
+
+const COLUMNS = [
+  { field: "name", label: "Deal", sortable: true },
+  { field: "stage", label: "Stage" },
+  { field: "amount", label: "Amount", align: "right" },
+];
+
+const DealDetail = ({ row }) => (
+  <Flex direction="column" gap="xs">
+    <Text format={{ fontWeight: "demibold" }}>Next step</Text>
+    <Text variant="microcopy">{row.nextStep || "No next step logged."}</Text>
+    <KeyValueList
+      items={[
+        { label: "Owner", value: row.owner },
+        { label: "Close date", value: row.closeDate },
+      ]}
+    />
+  </Flex>
+);
+
+hubspot.extend(() => (
+  <DataTable
+    data={DEALS}
+    columns={COLUMNS}
+    renderExpandedRow={(row) => <DealDetail row={row} />}
+    expandOn="icon"              // "icon" | "row" | "both"
+    expandSingle                 // accordion: one row open at a time
+    defaultExpandedRowIds={[DEALS[0].id]}
+  />
+));
+```
+
+**Toggle styles (`expandOn`):**
+
+| Value | Behavior |
+|---|---|
+| `"icon"` (default) | Adds a narrow chevron column next to the selection checkbox. Best when cells already hold links or editors. |
+| `"row"` | Each non-editable cell's content becomes the toggle; no extra column. Best for compact read-only tables in narrow cards. |
+| `"both"` | Chevron column **and** row-content toggles. |
+
+Unknown values fall back to `"icon"`, so expansion never ships without a visible toggle. Editable cells never act as toggles — they keep their click-to-edit affordance.
+
+**Controlled expansion** — own the ids yourself (for "expand all", deep links, or syncing with a side panel):
+
+```jsx
+const [expandedIds, setExpandedIds] = useState([]);
+
+<DataTable
+  data={DEALS}
+  columns={COLUMNS}
+  renderExpandedRow={(row) => <DealDetail row={row} />}
+  expandedRowIds={expandedIds}
+  onExpandedRowsChange={setExpandedIds}
+/>
+<Button onClick={() => setExpandedIds(DEALS.map((d) => d.id))}>Expand all</Button>
+```
+
+Notes:
+
+- Rows without an id (`row[rowIdField]`) cannot expand.
+- Expansion uses column-based rendering, so `renderRow` is ignored while `renderExpandedRow` is set.
+- Keep detail content compact in CRM sidebar cards — a `KeyValueList`, a short `Text` block, or a small nested `DataTable` with `pageSize` ≤ 5 reads best.
+
+---
+
 ### Auto-width
 
 On by default. DataTable scans up to 50 rows and picks widths based on what's in each column. Disable with `autoWidth={false}` if you want full manual control.
@@ -916,6 +991,12 @@ function ServerSideTable({ runServerlessFunction }) {
 | `resetSelectionOnQueryChange` | boolean | `true` | Whether uncontrolled selection resets when search/filter/sort changes |
 | `rowActions` | Array \| `(row) => actions[]` | — | Per-row action buttons shown in a right-side actions column |
 | `hideRowActionsWhenSelectionActive` | boolean | `false` | Hide per-row action column while selected-row action bar is visible |
+| `renderExpandedRow` | `(row) => ReactNode` | — | Enables expandable detail rows. Content renders under the data row, spanning the data and row-action columns. |
+| `expandedRowIds` | Array | — | Controlled expansion — array of expanded row IDs |
+| `defaultExpandedRowIds` | Array | — | Uncontrolled initial expansion |
+| `onExpandedRowsChange` | `(ids[]) => void` | — | Called with the next expanded IDs on every toggle |
+| `expandOn` | `"icon"` \| `"row"` \| `"both"` | `"icon"` | Toggle affordance: chevron column, row content, or both. Unknown values fall back to `"icon"`. |
+| `expandSingle` | boolean | `false` | Accordion mode — expanding a row collapses the others |
 | `editMode` | `"discrete"` \| `"inline"` | `"discrete"` | Edit mode: click-to-edit or always-visible inputs |
 | `editingRowId` | string \| number | — | Full-row edit mode. When set, editable cells for that row render inline controls. |
 | `onRowEdit` | `(row, field, newValue) => void` | — | Called when an edit value is committed |
@@ -967,7 +1048,7 @@ function ServerSideTable({ runServerlessFunction }) {
 | `editType` | string | Input type (see supported types above) |
 | `editOptions` | Array | Options for select/multiselect edit types. Auto-generates Yes/No options for boolean fields if omitted. |
 | `editValidate` | `(value, row) => true \| string` | Validation function. Return `true` if valid, or an error message string. Invalid values block the edit from committing. |
-| `editProps` | object | Additional props passed to the edit input component |
+| `editProps` | object | Additional props passed to the edit input component. For `editType: "currency"`, set the ISO 4217 code with `currency` (default `"USD"`). |
 
 ### GroupBy Definition
 
@@ -1028,6 +1109,18 @@ const columns = [
 ```
 
 Validation works in both edit modes. In discrete mode, errors display inline as the user types (via `onInput`). The edit is blocked from committing until the value passes validation, and while a validation error is active the input can't be dismissed via blur. The user has to fix the value before they can leave the cell. In inline mode, each cell tracks its own validation state independently and invalid values are blocked from firing `onRowEdit`.
+
+---
+
+## Upgrading from v2
+
+- **Row expansion is stable.** If you imported `ExperimentalDataTable` from `hs-uix/experimental` for `renderExpandedRow`, import `DataTable` from `hs-uix/datatable` instead — the props are identical (plus the new `expandOn="both"`).
+- **`editProps.currencyCode` is gone.** Currency editors read `editProps.currency` only (matching `@hubspot/ui-extensions` 1.2.0's `CurrencyInput`):
+
+  ```diff
+  - { field: "amount", editable: true, editType: "currency", editProps: { currencyCode: "EUR" } }
+  + { field: "amount", editable: true, editType: "currency", editProps: { currency: "EUR" } }
+  ```
 
 ---
 

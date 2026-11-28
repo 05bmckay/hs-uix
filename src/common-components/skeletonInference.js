@@ -35,15 +35,16 @@ const INPUT_TYPES = new Set([
  * Map a component name + its props to a skeleton spec.
  *
  * Returns { kind, ...sizing }:
- *   table    — { rows, columns }            DataTable / CrmDataTable / native Table
+ *   table    — { rows, columns }            DataTable / CrmDataTable / native Table / BulkActionRunner
  *   board    — { columns, cardsPerColumn }  Kanban / CrmKanban
  *   list     — { rows }                     Feed
- *   form     — { rows }                     FormBuilder / native Form
+ *   form     — { rows }                     FormBuilder / native Form / SettingsView
  *   keyvalue — { rows }                     KeyValueList / DescriptionList
- *   stats    — { columns }                  native Statistics
+ *   stats    — { columns }                  native Statistics / CrmMetricBar
  *   input    — single label + input row     native field inputs
- *   chip     — small pill                   Button / Tag / StatusTag
- *   block    — { height }                   Calendar, charts, Tile/Card, images
+ *   chip     — small pill                   Button / Tag / StatusTag / PageHeader actions
+ *   block    — { height }                   Calendar, charts, CrmChart, Tile/Card, images
+ *   split    — { rows }                     MasterDetailPage / SettingsPage with sections
  *   text     — { lines }                    Text/List/anything unrecognized
  *
  * Counts are read from the child's own props (columns, stages, fields, items,
@@ -80,6 +81,38 @@ export const inferSkeletonSpec = (typeName, props = {}) => {
       return { kind: "keyvalue", rows: clamp(props.items?.length || 3, 1, 10) };
     case "Calendar":
       return { kind: "block", height: 320 };
+    case "CrmChart":
+      return {
+        kind: "block",
+        height: typeof props.height === "number" ? props.height : 240,
+      };
+    case "CrmMetricBar":
+      return {
+        kind: "stats",
+        columns: clamp(props.metrics?.length || props.items?.length || 3, 1, 6),
+      };
+    case "MasterDetailPage":
+      return {
+        kind: "split",
+        rows: clamp(props.items?.length || props.sections?.length || 5, 1, 8),
+      };
+    case "SettingsPage":
+      return props.sections?.length
+        ? { kind: "split", rows: clamp(props.sections.length, 1, 8) }
+        : { kind: "form", rows: 4 };
+    case "BulkActionRunner":
+      return {
+        kind: "table",
+        rows: clamp(props.previewPageSize ?? 5, 1, 10),
+        columns: clamp(props.previewColumns?.length || 3, 1, 8),
+      };
+    case "PageHeader":
+      return { kind: "chip" };
+    case "PageBreadcrumbs":
+      return { kind: "text", lines: 1, height: 10 };
+    case "SettingsView":
+    case "ExperimentalSettingsView":
+      return { kind: "form", rows: clamp(countChildren(props.children, 4), 1, 10) };
     // native @hubspot/ui-extensions (string remote types)
     case "Table":
       return { kind: "table", rows: 4, columns: 3 };

@@ -131,3 +131,36 @@ describe("Skeleton static composite variants", () => {
     expect(el.props.src.startsWith("data:image/svg+xml")).toBe(true);
   });
 });
+
+describe("inferSkeletonSpec — v3 components", () => {
+  it("maps CrmChart to a chart-height block", () => {
+    expect(inferSkeletonSpec("CrmChart", {})).toEqual({ kind: "block", height: 240 });
+    expect(inferSkeletonSpec("CrmChart", { height: 180 })).toEqual({ kind: "block", height: 180 });
+  });
+
+  it("maps CrmMetricBar to stats sized from its metrics", () => {
+    expect(inferSkeletonSpec("CrmMetricBar", { metrics: [1, 2, 3, 4] })).toEqual({ kind: "stats", columns: 4 });
+    expect(inferSkeletonSpec("CrmMetricBar", {})).toEqual({ kind: "stats", columns: 3 });
+    expect(inferSkeletonSpec("CrmMetricBar", { metrics: Array(12) }).columns).toBe(6);
+  });
+
+  it("maps the hs-uix/pages shells", () => {
+    expect(inferSkeletonSpec("MasterDetailPage", { items: [1, 2, 3] })).toEqual({ kind: "split", rows: 3 });
+    expect(inferSkeletonSpec("MasterDetailPage", { sections: [1, 2] })).toEqual({ kind: "split", rows: 2 });
+    expect(inferSkeletonSpec("MasterDetailPage", {})).toEqual({ kind: "split", rows: 5 });
+    expect(inferSkeletonSpec("SettingsPage", { sections: [1, 2, 3, 4] })).toEqual({ kind: "split", rows: 4 });
+    expect(inferSkeletonSpec("SettingsPage", {})).toEqual({ kind: "form", rows: 4 });
+  });
+
+  it("maps BulkActionRunner to its preview table", () => {
+    expect(inferSkeletonSpec("BulkActionRunner", { previewColumns: [1, 2] })).toEqual({ kind: "table", rows: 5, columns: 2 });
+    expect(inferSkeletonSpec("BulkActionRunner", { previewPageSize: 8 })).toEqual({ kind: "table", rows: 8, columns: 3 });
+  });
+
+  it("maps native page / settings chrome", () => {
+    expect(inferSkeletonSpec("PageHeader", {})).toEqual({ kind: "chip" });
+    expect(inferSkeletonSpec("PageBreadcrumbs", {})).toEqual({ kind: "text", lines: 1, height: 10 });
+    expect(inferSkeletonSpec("SettingsView", { children: [1, 2] })).toEqual({ kind: "form", rows: 2 });
+    expect(inferSkeletonSpec("ExperimentalSettingsView", {})).toEqual({ kind: "form", rows: 4 });
+  });
+});

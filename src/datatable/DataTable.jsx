@@ -182,18 +182,20 @@
  *
  *   <DataTable
  *     renderExpandedRow={(row) => <DetailPanel row={row} />}  // enables the feature
- *     expandOn="icon"                  // "icon" (chevron column) | "row" (click row content)
+ *     expandOn="icon"                  // "icon" (chevron column) | "row" (click row content) | "both"
  *     expandSingle={false}             // true = accordion (one row open at a time)
  *     defaultExpandedRowIds={[1]}      // uncontrolled initial state
  *     expandedRowIds={ids}             // OR controlled state...
  *     onExpandedRowsChange={(ids) => setIds(ids)}  // ...with change callback
  *   />
  *
- *   Expanded content renders as an extra TableRow with a single TableCell
- *   spanning every column (colSpan). Expansion state is keyed by row id
+ *   Expanded content renders as an extra TableRow: empty gutter cells under
+ *   the selection / chevron columns, then one TableCell spanning every data
+ *   column plus the row-actions column (colSpan). Expansion state is keyed by row id
  *   (rowIdField), so it persists across pagination, and detail rows render
  *   directly under their row inside groups. The chevron column sits next to
  *   the selection checkbox column. Rows without ids cannot be expanded.
+ *   Unknown expandOn values fall back to "icon" so a toggle is always visible.
  *
  *   NOTE: like selection/editing, expansion requires column-based rendering —
  *   renderRow is ignored while renderExpandedRow is set.
@@ -347,6 +349,9 @@ import {
   Toggle,
   Tooltip,
 } from "@hubspot/ui-extensions";
+
+// expandOn values DataTable understands; anything else resolves to "icon".
+const EXPAND_ON_VALUES = new Set(["icon", "row", "both"]);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Helpers — filter/search primitives and the date/key helpers are shared with
@@ -606,7 +611,7 @@ export const DataTable = ({
   expandedRowIds: externalExpandedRowIds, // controlled — array of expanded row IDs
   defaultExpandedRowIds,  // uncontrolled — initially expanded row IDs
   onExpandedRowsChange,   // (expandedRowIds[]) => void
-  expandOn = "icon",      // "icon" (chevron toggle column) | "row" (click row content)
+  expandOn = "icon",      // "icon" (chevron toggle column) | "row" (click row content) | "both"
   expandSingle = false,   // accordion mode — expanding a row collapses the others
 
   // -----------------------------------------------------------------------
@@ -936,7 +941,11 @@ export const DataTable = ({
   // Row expansion (detail rows)
   // ---------------------------------------------------------------------------
   const expandable = typeof renderExpandedRow === "function";
-  const showExpandColumn = expandable && expandOn === "icon";
+  // Unknown values fall back to "icon" — never enable expansion without a
+  // visible toggle.
+  const resolvedExpandOn = EXPAND_ON_VALUES.has(expandOn) ? expandOn : "icon";
+  const showExpandColumn = expandable && resolvedExpandOn !== "row";
+  const expandOnRowContent = expandable && resolvedExpandOn !== "icon";
 
   const [internalExpandedRowIds, setInternalExpandedRowIds] = useState(
     () => normalizeExpandedIds(defaultExpandedRowIds)
@@ -1233,8 +1242,8 @@ export const DataTable = ({
       case "number":
         return <NumberInput {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
       case "currency": {
-        const { currencyCode, currency, ...currencyExtra } = extra;
-        return <CurrencyInput currency={currency ?? currencyCode ?? "USD"} {...currencyExtra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
+        const { currency, ...currencyExtra } = extra;
+        return <CurrencyInput currency={currency ?? "USD"} {...currencyExtra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
       }
       case "stepper":
         return <StepperInput {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
@@ -1273,12 +1282,11 @@ export const DataTable = ({
   const resolvedEditMode = editMode || (columns.some((col) => col.editable) ? "discrete" : null);
   const useColumnRendering = selectable || !!resolvedEditMode || editingRowId != null || showRowActionsColumn || expandable || !renderRow;
 
-  // Full table width in columns — the expanded-detail cell spans all of them.
-  const totalColumnCount =
-    columns.length +
-    (selectable ? 1 : 0) +
-    (showExpandColumn ? 1 : 0) +
-    (showRowActionsColumn ? 1 : 0);
+  // Expanded-detail rows: the selection and chevron gutters stay as their own
+  // (empty) cells so the panel lines up with the data, and the content cell
+  // spans every data column plus the row-actions column. Gutters + span always
+  // equal the full table width.
+  const detailColumnSpan = Math.max(1, columns.length + (showRowActionsColumn ? 1 : 0));
 
   // ---------------------------------------------------------------------------
   // Auto-width computation
@@ -1340,8 +1348,8 @@ export const DataTable = ({
       case "number":
         return <NumberInput {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
       case "currency": {
-        const { currencyCode, currency, ...currencyExtra } = extra;
-        return <CurrencyInput currency={currency ?? currencyCode ?? "USD"} {...currencyExtra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
+        const { currency, ...currencyExtra } = extra;
+        return <CurrencyInput currency={currency ?? "USD"} {...currencyExtra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
       }
       case "stepper":
         return <StepperInput {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
@@ -1730,7 +1738,11 @@ export const DataTable = ({
                 </TableRow>
               ) : item.type === "detail" ? (
                 <TableRow key={`detail-${item.row[rowIdField] ?? idx}`}>
-                  <TableCell colSpan={totalColumnCount}>
+                  {/* Gutter cells keep the detail panel aligned under the data
+                      columns; the content cell spans data + actions columns. */}
+                  {selectable && <TableCell width="min" />}
+                  {showExpandColumn && <TableCell width="min" />}
+                  <TableCell colSpan={detailColumnSpan}>
                     {renderExpandedRow(item.row)}
                   </TableCell>
                 </TableRow>
@@ -1767,7 +1779,7 @@ export const DataTable = ({
                     // closest native-safe equivalent is wrapping each cell's
                     // content in a quiet Link (same pattern as group headers).
                     // Editable cells keep their own click-to-edit affordance.
-                    const wrapInRowToggle = expandable && expandOn === "row" && !col.editable && !isShowingInput;
+                    const wrapInRowToggle = expandOnRowContent && !col.editable && !isShowingInput;
                     return (
                       <TableCell key={col.field} width={(isDiscreteEditing || isRowEditing) ? "auto" : getCellWidth(col)} align={cellAlign}>
                         {wrapInRowToggle ? (
