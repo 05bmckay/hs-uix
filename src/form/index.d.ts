@@ -54,8 +54,6 @@ export interface FormBuilderOption {
   description?: string;
   initialIsChecked?: boolean;
   readOnly?: boolean;
-  /** @deprecated Use `readOnly` instead. */
-  readonly?: boolean;
 }
 
 export interface FormBuilderDateValue {
@@ -82,7 +80,7 @@ export type FormBuilderValidatorResult = true | string;
 
 export type FormBuilderValidator = (
   value: unknown,
-  allValues: Record<string, unknown>,
+  values: Record<string, unknown>,
   context?: FormBuilderValidationContext
 ) => FormBuilderValidatorResult | Promise<FormBuilderValidatorResult>;
 
@@ -169,9 +167,14 @@ export type FormBuilderLayout = FormBuilderLayoutEntry[][];
 // Field definition
 // ---------------------------------------------------------------------------
 
-export interface FormBuilderField {
+/** `variant` configures the native Select. Checkbox and toggle groups use `size`. */
+export type FormBuilderField = FormBuilderFieldConfig & (
+  | { type: "select"; variant?: "input" | "transparent" }
+  | { type: FormBuilderFieldType; variant?: never }
+);
+
+interface FormBuilderFieldConfig {
   name: string;
-  type: FormBuilderFieldType;
   label: string;
 
   // Common optional props (passed to most HubSpot components)
@@ -246,9 +249,6 @@ export interface FormBuilderField {
     | FormBuilderOption[]
     | ((values: Record<string, unknown>) => FormBuilderOption[]);
 
-  // Select (and legacy Checkbox / ToggleGroup size alias)
-  variant?: "input" | "transparent" | "default" | "small" | "sm" | "medium" | "md";
-
   // Currency
   currency?: string;
 
@@ -302,7 +302,7 @@ export interface FormBuilderField {
   // Field-level side effects (cross-field updates)
   onFieldChange?: (
     value: unknown,
-    allValues: Record<string, unknown>,
+    values: Record<string, unknown>,
     helpers: {
       setFieldValue: (name: string, value: unknown) => void;
       setFieldError: (name: string, message: string) => void;
@@ -323,8 +323,6 @@ export interface FormBuilderField {
     onChange?: (v: unknown) => void;
     error?: boolean;
     values: Record<string, unknown>;
-    /** @deprecated Use `values` instead */
-    allValues: Record<string, unknown>;
     setFieldValue?: (name: string, value: unknown) => void;
     setFieldError?: (name: string, message: string) => void;
   }) => ReactNode;
@@ -341,8 +339,6 @@ export interface FieldTypePlugin {
     error: boolean;
     field: FormBuilderField;
     values: Record<string, unknown>;
-    /** @deprecated Use `values` instead */
-    allValues: Record<string, unknown>;
   }) => ReactNode;
   getEmptyValue?: () => unknown;
   isEmpty?: (value: unknown) => boolean;
@@ -453,7 +449,7 @@ export interface FormBuilderProps {
   onFieldChange?: (
     name: string,
     value: unknown,
-    allValues: Record<string, unknown>
+    values: Record<string, unknown>
   ) => void;
 
   // Validation

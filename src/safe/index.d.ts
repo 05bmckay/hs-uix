@@ -105,16 +105,6 @@ export interface SafeStatisticsTrendProps {
   [prop: string]: unknown;
 }
 
-export interface SafePopoverProps {
-  /** Rendered in a supported native Modal overlay. */
-  children?: ReactNode;
-  /** Title used by the native Modal. Default "Details". */
-  fallbackTitle?: string;
-  /** Width used by the native Modal. Default "small". */
-  fallbackWidth?: "small" | "sm" | "medium" | "md" | "large" | "lg";
-  [prop: string]: unknown;
-}
-
 export interface SafeOptionsProps {
   /** Coerced to [] when missing or non-array. */
   options?: Array<Record<string, unknown>> | null;
@@ -131,7 +121,6 @@ export declare const SafeIcon: ComponentType<SafeIconProps>;
 export declare const SafeIllustration: ComponentType<SafeIllustrationProps>;
 export declare const SafeEmptyState: ComponentType<SafeEmptyStateProps>;
 export declare const SafeStatisticsTrend: ComponentType<SafeStatisticsTrendProps>;
-export declare const SafePopover: ComponentType<SafePopoverProps>;
 export declare const SafeSelect: ComponentType<SafeOptionsProps>;
 export declare const SafeMultiSelect: ComponentType<SafeOptionsProps>;
 export declare const SafeToggleGroup: ComponentType<SafeOptionsProps>;

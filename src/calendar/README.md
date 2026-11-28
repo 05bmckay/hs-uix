@@ -6,7 +6,7 @@
 
 [← All hs-uix components](../../README.md)
 
-A presentational calendar surface for HubSpot UI Extensions. Hand it an array of records plus an `eventFields` map and it renders a **Month**, **Week**, **Day**, **Agenda**, or **Resource** view with a Today / ‹ › / view-switcher toolbar, optional search + filters, click-to-open event overlays (Popover, Modal, or Panel), and an optional drag-free **reschedule** affordance. Like Kanban and Feed, the calendar is data-driven and presentational — the caller owns fetching *and persisting*: even a reschedule only **emits** the new `{ start, end }`, it never mutates the events you passed in.
+A presentational calendar surface for HubSpot UI Extensions. Hand it an array of records plus an `eventFields` map and it renders a **Month**, **Week**, **Day**, **Agenda**, or **Resource** view with a Today / ‹ › / view-switcher toolbar, optional search + filters, click-to-open event overlays (Modal or Panel), and an optional drag-free **reschedule** affordance. Like Kanban and Feed, the calendar is data-driven and presentational — the caller owns fetching *and persisting*: even a reschedule only **emits** the new `{ start, end }`, it never mutates the events you passed in.
 
 ![A month Calendar with searchable, stage-colored CRM events](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/calendar/assets/showcase-calendar.jpg)
 
@@ -22,7 +22,7 @@ import { Calendar } from "hs-uix/calendar";
 
 ## Why Calendar?
 
-HubSpot UI Extensions give you primitives, not a calendar. Rolling your own means building a month matrix by hand, equal-width day columns out of a `Table` with numeric widths, an hour grid that can't use `rowspan`, "+N more" overflow popovers, a Today/prev/next toolbar, and date coercion for the half-dozen shapes a CRM property can arrive in — all while working around the platform's missing height/scroll primitives. Calendar does that for you and exposes a small, controlled-or-uncontrolled API.
+HubSpot UI Extensions give you primitives, not a calendar. Rolling your own means building a month matrix by hand, equal-width day columns out of a `Table` with numeric widths, an hour grid that can't use `rowspan`, "+N more" overflow modals, a Today/prev/next toolbar, and date coercion for the half-dozen shapes a CRM property can arrive in — all while working around the platform's missing height/scroll primitives. Calendar does that for you and exposes a small, controlled-or-uncontrolled API.
 
 It maps **your** records to calendar roles via `eventFields` (a key or an accessor per role), so you don't reshape your data:
 
@@ -45,10 +45,10 @@ const fields = {
 - Controlled or uncontrolled `view` and `focusedDate`, with `onViewChange` / `onNavigate`
 - Date coercion for every shape a HubSpot field arrives in: `Date`, epoch ms (number **or** string), ISO string, or a `DateInput` value object (`{ year, month, date }`, 0-indexed month) — date-only strings are parsed as **local** midnight so events never land a day early
 - Multi-day events render across each day they touch; timed events show their start time
-- Month-cell overflow collapses to a **"+N more"** popover; cap per cell with `maxEventsPerDay`
+- A **"+N more"** link opens a modal for days with more than `maxEventsPerDay` events
 - Time grid honors `dayStartHour` / `dayEndHour`, an all-day band, and multi-hour blocks that note "↑ cont. through …"
 - Search + filters reuse the same config shape as DataTable / Kanban (`select`, `multiselect`, `dateRange`), with optional fuzzy matching
-- Event overlays via the standard `overlay` trigger: `overlayMode` of `"popover"` (default, experimental), `"modal"`, `"panel"`, or `"none"`, plus a `renderEventDetail` escape hatch and an always-fires `onEventClick`
+- Event overlays via the standard `overlay` trigger: `overlayMode` of `"modal"` (default), `"panel"`, or `"none"`, plus a `renderEventDetail` escape hatch and an always-fires `onEventClick`
 - **Timezone support (opt-in)** — off by default (events render exactly as sent); set `timeZone` or enable the built-in `showTimeZoneSelect` dropdown and every time, grid placement, and day-grouping resolves in the chosen IANA zone, DST-correct
 - Server-side friendly: `onRangeChange` fires on mount and whenever the visible range changes, with `loading` / `error` states
 - Render-override slots: `renderToolbar`, `renderDayCell`, `renderEmptyState`, `renderLoadingState`, `renderErrorState`
@@ -66,7 +66,7 @@ Import it in your card:
 import { Calendar } from "hs-uix/calendar";
 ```
 
-Requires `@hubspot/ui-extensions` >= 0.14.0 and `react` >= 18.0.0 as peer dependencies (already present in any HubSpot UI Extensions project). TypeScript declarations are bundled with `hs-uix` (`calendar.d.ts`).
+Requires `@hubspot/ui-extensions` >= 1.2.0 and `react` >= 18.0.0 as peer dependencies. TypeScript declarations are bundled with `hs-uix` (`calendar.d.ts`).
 
 ---
 
@@ -74,11 +74,11 @@ Requires `@hubspot/ui-extensions` >= 0.14.0 and `react` >= 18.0.0 as peer depend
 
 | View | What it shows | Navigation step |
 |---|---|---|
-| `month` | A 7-column day grid for the focused month (5–6 week rows). Each day stacks up to `maxEventsPerDay` event chips, then a "+N more" popover. | ± 1 month |
+| `month` | A 7-column day grid for the focused month (5–6 week rows). Each day stacks up to `maxEventsPerDay` event chips, then a "+N more" modal. | ± 1 month |
 | `week` | An hour-row time grid for the focused week, plus an all-day band. | ± 1 week |
 | `day` | The single-day hour schedule (the same grid as week, one wide column) with an all-day band and a "now" current-hour marker. | ± 1 day |
 | `agenda` | The focused week's events grouped under day headers (time · title · owner rows). | ± 1 week |
-| `resource` | Rows = resources (owners / rooms / teams), columns = the focused week's days. Each cell stacks the same chips as a month cell, with the same "+N more" overflow popover. **Only joins the switcher when `resources` or `resourceField` is provided.** | ± 1 week |
+| `resource` | Rows = resources (owners / rooms / teams), columns = the focused week's days. Each cell stacks the same chips as a month cell, with the same "+N more" overflow modal. **Only joins the switcher when `resources` or `resourceField` is provided.** | ± 1 week |
 
 The view switcher is a `Select` (not `Tabs`) because the platform caches `Tabs` bodies and they won't re-render on data changes.
 
@@ -88,7 +88,7 @@ The view switcher is a `Select` (not `Tabs`) because the platform caches `Tabs` 
 
 ### Deal close-date calendar
 
-Deals plotted on their close date, colored by stage, with search + a stage filter and click-to-open popovers.
+Deals plotted on their close date, colored by stage, with search + a stage filter and click-to-open modals.
 
 ```jsx
 const STAGE_COLOR = {
@@ -115,7 +115,7 @@ const STAGE_COLOR = {
     },
   ]}
   maxEventsPerDay={3}
-  overlayMode="popover"
+  overlayMode="modal"
 />
 ```
 
@@ -183,7 +183,7 @@ The platform has no drag-and-drop, so rescheduling is explicit: `rescheduleOptio
 <Calendar
   events={tasks}
   eventFields={fields}
-  overlayMode="panel" // roomier home for the picker than the experimental popover
+  overlayMode="panel"
   rescheduleOptions={[
     { label: "+30 min", shift: { minutes: 30 } },
     { label: "+2 days", shift: { days: 2 } },
@@ -236,7 +236,7 @@ const [date, setDate] = useState(new Date());
 
 ### Custom overlay body
 
-Override what opens when an event is clicked (works for popover / modal / panel).
+Override what opens when an event is clicked (works with Modal and Panel).
 
 ```jsx
 <Calendar
@@ -322,7 +322,7 @@ How it works: each event instant is converted to a "wall-clock" `Date` in the ac
 | `loading` | `boolean` | `false` | Render the loading state. |
 | `error` | `string \| boolean` | `false` | Render the error state. |
 | `onRangeChange` | `({ start, end, view }) => void` | — | Fires on mount + range change — fetch here. |
-| `overlayMode` | `"popover" \| "modal" \| "panel" \| "none"` | `"popover"` | How an event opens. The legacy `"popover"` option renders as a supported Modal because current HubSpot renderers no longer accept Popover. |
+| `overlayMode` | `"modal" \| "panel" \| "none"` | `"modal"` | Controls the event detail overlay. Day overflow opens a modal in each mode. |
 | `renderEventDetail` | `(event) => ReactNode` | — | Override the overlay body. |
 | `onEventClick` | `(raw, event) => void` | — | Always fires on event click. |
 | `renderToolbar` | `(api) => ReactNode` | — | Replace the toolbar. |
@@ -363,11 +363,10 @@ These come from HubSpot UI Extensions itself, not Calendar:
 
 | Limitation | Details |
 |---|---|
-| No height / vertical scroll | Layout primitives have no `height` / `overflow`. Long lists expand the page; the month grid caps chips per cell (`maxEventsPerDay`) and overflows to a popover. |
+| No height / vertical scroll | Layout primitives have no `height` / `overflow`. Long lists expand the page; the month grid caps chips per cell (`maxEventsPerDay`) and opens a modal for the full list. |
 | View switching is a `Select` | `Tabs` cache their body and don't re-render on data changes, so the switcher is a `Select`. |
 | Time grid can't span rows | No `rowspan` / height control, so a multi-hour block repeats with a "↑ cont. through …" note rather than one tall block. |
 | Equal day columns via numeric widths | Equal-width columns require a `Table` with equal **numeric** widths (content-sized `flex` columns come out uneven). |
-| Popover is unsupported | The legacy `overlayMode="popover"` value is retained for compatibility but renders a native Modal. Use `"modal"` for the explicit equivalent or `"panel"` for a side overlay. |
 
 ---
 

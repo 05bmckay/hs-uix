@@ -166,7 +166,10 @@ Filter config:
 | `type` | `select`, `multiselect`, or `dateRange` |
 | `label` / `placeholder` | Native input label/placeholder |
 | `options` | `{ label, value }[]` for select/multiselect |
+| `defaultValue` | Optional initial and reset value |
 | `filterFn(item, value)` | Custom matching logic |
+
+Select filters use `""` for no selection. Use it in `filterValues` and `defaultFilterValues` to show all matching items. Clearing a select filter returns it to its configured `defaultValue` or to `""` by default. A select option with the value `"all"` filters like any other option. The All items tab still uses `"all"` as the default `defaultTab` value.
 
 Sort options accept either `field` + `direction` or a custom `comparator(a, b)`.
 

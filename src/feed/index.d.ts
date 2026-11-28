@@ -105,6 +105,7 @@ export interface FeedFilterConfig<Row = FeedItem> {
   placeholder?: string;
   variant?: "transparent" | "input";
   options?: FeedOption[];
+  /** Initial and reset value. An unselected select filter uses `""` by default. */
   defaultValue?: unknown;
   includeAll?: boolean;
   allValue?: unknown;
@@ -313,6 +314,7 @@ export interface FeedProps<Row = FeedItem> {
   tabVariant?: "default" | "enclosed";
   tabFill?: boolean;
   tabValue?: string | number | boolean | null;
+  /** Initial tab. Defaults to `"all"` for the All items tab. */
   defaultTab?: string | number | boolean | null;
   onTabChange?: (value: string | number | boolean | null) => void;
   searchFields?: Array<string | ((item: Row) => unknown)>;
@@ -321,6 +323,7 @@ export interface FeedProps<Row = FeedItem> {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   filters?: FeedFilterConfig<Row>[];
+  /** Select filter values use `""` for no selection. */
   filterValues?: Record<string, unknown>;
   defaultFilterValues?: Record<string, unknown>;
   onFilterChange?: (values: Record<string, unknown>) => void;

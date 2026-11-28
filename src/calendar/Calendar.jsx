@@ -30,7 +30,6 @@ import {
 } from "@hubspot/ui-extensions";
 import { CollectionToolbar } from "../common-components/CollectionToolbar.js";
 import { Icon } from "../common-components/Icon.js";
-import { SafePopover } from "../safe/SafePopover.js";
 import {
   getEmptyFilterValues,
   resetFilterValues,
@@ -89,7 +88,7 @@ import {
 // focused week's days; only offered in the switcher when lanes are possible).
 //
 // Event interactivity rides the standard `overlay` prop on a Tag/Link trigger:
-//   overlayMode="popover" (default, experimental) | "modal" | "panel" | "none"
+//   overlayMode="modal" (default) | "panel" | "none"
 // plus a `renderEventDetail` escape hatch for the overlay body and an
 // `onEventClick` callback that always fires regardless of overlay mode. With
 // `rescheduleOptions` set, the default overlay body also offers drag-free
@@ -285,7 +284,7 @@ const HOUR_SLOT_HEIGHT = 64;
 // ---------------------------------------------------------------------------
 // Event detail body — the default overlay contents. Kept compact (a title, the
 // date/time line, an optional subtitle, an optional Open link) so it works in a
-// Popover without scrolling. Callers override via `renderEventDetail`.
+// overlay without scrolling. Callers override via `renderEventDetail`.
 //
 // When `reschedule` is provided (the `rescheduleOptions` prop), a drag-free
 // reschedule section is appended: a row of preset buttons ("+1 hour", "+1 day",
@@ -311,10 +310,6 @@ const EventDetail = ({ event, labels, reschedule, idSuffix = "" }) => {
       when = `${formatDayTitle(start)} – ${formatDayTitle(end)}`;
     }
   }
-  // `truncate` sets white-space: nowrap on each line, so the popover grows to fit
-  // the title on ONE line instead of wrapping early. (Without it the popover is
-  // width-constrained by its on-screen position — floating-ui clamps it near the
-  // grid edges — so titles wrapped at inconsistent, too-narrow widths.)
   return (
     <Flex direction="column" gap="xs">
       <Text format={{ fontWeight: "demibold" }} truncate={true}>{title || "--"}</Text>
@@ -356,45 +351,27 @@ const EventDetail = ({ event, labels, reschedule, idSuffix = "" }) => {
   );
 };
 
-// Build the overlay node for a given mode. SafePopover preserves the legacy
-// "popover" option while emitting a supported native Modal. Older SDKs still
-// export Popover even though current HubSpot renderers reject it.
-// `reschedule` (when rescheduleOptions is set) flows into the default
-// EventDetail body; a custom renderEventDetail REPLACES the whole body,
-// reschedule section included.
+// A custom renderEventDetail replaces the default details and reschedule controls.
 const buildOverlay = (event, mode, renderEventDetail, labels, idSuffix = "", reschedule = null) => {
-  if (mode === "none") return undefined;
+  if (mode !== "modal" && mode !== "panel") return undefined;
   const body = renderEventDetail ? (
     renderEventDetail(event)
   ) : (
     <EventDetail event={event} labels={labels} reschedule={reschedule} idSuffix={idSuffix} />
   );
   const id = `cal-evt-${event.key}${idSuffix}`;
-  if (mode === "modal") {
-    return (
-      <Modal id={id} title={event.title || labels.open} width="small">
-        <ModalBody>{body}</ModalBody>
-      </Modal>
-    );
-  }
+  const title = event.title || labels.open;
   if (mode === "panel") {
     return (
-      <Panel id={id} title={event.title || labels.open} width="small" variant="modal">
+      <Panel id={id} title={title} width="small" variant="modal">
         <PanelBody>{body}</PanelBody>
       </Panel>
     );
   }
-  // Default: the legacy "popover" mode routes through SafePopover, which now
-  // uses a stable Modal because Popover is not accepted by current renderers.
   return (
-    <SafePopover
-      id={id}
-      placement="bottom"
-      variant="longform"
-      fallbackTitle={event.title || labels.open}
-    >
-      {body}
-    </SafePopover>
+    <Modal id={id} title={title} width="small">
+      <ModalBody>{body}</ModalBody>
+    </Modal>
   );
 };
 
@@ -488,7 +465,7 @@ const MonthChip = ({ event, day, overlayMode, renderEventDetail, onEventClick, l
   );
 };
 
-// A single row in the "N events on this date" overflow popover. Rendered as a
+// A single row in the "N events on this date" overflow modal. Rendered as a
 // transparent Button (not a Link) so it doesn't show the external-link icon a
 // Link appends. It opens the same event-detail overlay the in-cell chips use
 // (day-scoped suffix so it doesn't collide with the chip's overlay id) and still
@@ -641,37 +618,35 @@ const DayChipStack = ({ day, events, maxEventsPerDay, chipProps, labels, idScope
     // "+N more" as a real Link (it opens the day-overflow overlay). The old SVG
     // <Image> here scaled down in narrow columns just like the chips did.
     slots.push(
-      slotRow("more",
-      <Link
-        overlay={
-          <SafePopover
-            id={`cal-day-${idScope}${day.getTime()}`}
-            placement="top"
-            variant="longform"
-            fallbackTitle={`${events.length} ${labels.onThisDate}`}
-          >
-            <Flex direction="column" gap="sm">
-              {/* Count header on ONE centered line. A Heading is block-width
-                  (it would force the label onto its own line), so the count is
-                  a bold Text sitting inline beside the label; justify="center"
-                  centers the pair. */}
-              <Flex direction="row" justify="center" align="center" gap="xs">
-                <Text format={{ fontWeight: "bold" }}>{String(events.length)}</Text>
-                <Text format={{ fontWeight: "demibold" }}>{labels.onThisDate}</Text>
-              </Flex>
-              <Divider />
-              {events.map((event, i) => (
-                <React.Fragment key={event.key}>
-                  <DayListItem event={event} day={day} idScope={idScope} {...chipProps} />
-                  {i < events.length - 1 ? <Divider /> : null}
-                </React.Fragment>
-              ))}
-            </Flex>
-          </SafePopover>
-        }
-      >
-        {labels.more(events.length - maxEventsPerDay)}
-      </Link>
+      slotRow(
+        "more",
+        <Link
+          overlay={
+            <Modal
+              id={`cal-day-${idScope}${day.getTime()}`}
+              title={`${events.length} ${labels.onThisDate}`}
+              width="small"
+            >
+              <ModalBody>
+                <Flex direction="column" gap="sm">
+                  <Flex direction="row" justify="center" align="center" gap="xs">
+                    <Text format={{ fontWeight: "bold" }}>{String(events.length)}</Text>
+                    <Text format={{ fontWeight: "demibold" }}>{labels.onThisDate}</Text>
+                  </Flex>
+                  <Divider />
+                  {events.map((event, i) => (
+                    <React.Fragment key={event.key}>
+                      <DayListItem event={event} day={day} idScope={idScope} {...chipProps} />
+                      {i < events.length - 1 ? <Divider /> : null}
+                    </React.Fragment>
+                  ))}
+                </Flex>
+              </ModalBody>
+            </Modal>
+          }
+        >
+          {labels.more(events.length - maxEventsPerDay)}
+        </Link>
       )
     );
   } else {
@@ -1202,7 +1177,7 @@ export const Calendar = (props) => {
     error = false,
     onRangeChange,
     // overlay
-    overlayMode = "popover",
+    overlayMode = "modal",
     renderEventDetail,
     onEventClick,
     // render overrides

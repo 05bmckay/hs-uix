@@ -8,7 +8,6 @@ import React, {
   forwardRef,
 } from "react";
 
-import * as HubSpot from "@hubspot/ui-extensions";
 import {
   Accordion,
   Form,
@@ -37,6 +36,8 @@ import {
   Toggle,
   Checkbox,
   ToggleGroup,
+  FileUpload,
+  FileViewer,
   Modal,
   ModalBody,
   ModalFooter,
@@ -95,30 +96,6 @@ import { isFormDirty, getDirtyFields } from "./formDirty.js";
 
 const getRepeaterErrorKey = (fieldName, rowIdx, subFieldName) =>
   `${fieldName}[${rowIdx}].${subFieldName}`;
-
-// HubSpot UI Extensions 1.x replaced Checkbox/ToggleGroup `variant` ("small"/"sm")
-// with `size` ("sm" | "small" | "md" | "medium") and ToggleGroupOption `readonly`
-// with camelCase `readOnly`. Normalize legacy spellings so callers stay compatible.
-const resolveToggleSize = (field) => {
-  if (field.size != null) return field.size;
-  if (
-    field.variant === "small" ||
-    field.variant === "sm" ||
-    field.variant === "medium" ||
-    field.variant === "md"
-  ) {
-    return field.variant;
-  }
-  return undefined;
-};
-
-const normalizeToggleGroupOptions = (options) =>
-  (options || []).map((opt) => {
-    if (!opt || !Object.prototype.hasOwnProperty.call(opt, "readonly")) return opt;
-    const { readonly, ...rest } = opt;
-    return { ...rest, readOnly: opt.readOnly ?? readonly };
-  });
-
 
 // Field-level loading treatment: pair the (disabled) input with an inline
 // LoadingSpinner so async-sourced options (CRM search selects, lazily loaded
@@ -215,7 +192,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
     initialValues,  // Record<string, unknown> — starting values (uncontrolled)
     values,         // Record<string, unknown> — controlled values
     onChange,       // (values) => void — called on any field change (controlled)
-    onFieldChange,  // (name, value, allValues) => void — per-field change callback
+    onFieldChange,  // (name, value, values) => void — per-field change callback
   } = props;
 
   // Validation
@@ -1472,7 +1449,6 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
       if (field.render) {
         return field.render({
           values: formValues,
-          allValues: formValues, // deprecated — use `values`
           setFieldValue: (name, value) => handleFieldChange(name, value),
           setFieldError: (name, message) => updateErrors({ [name]: message }),
         });
@@ -1640,10 +1616,8 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
     }
 
     if (field.type === "fileViewer") {
-      const FileViewerComp = HubSpot.FileViewer;
-      if (!FileViewerComp) return null;
       const viewer = (
-        <FileViewerComp
+        <FileViewer
           source={field.source}
           fileIds={field.fileIds}
           displayMode={field.displayMode}
@@ -1669,7 +1643,6 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
         onChange: fieldOnChange,
         error: hasError,
         values: formValues,
-        allValues: formValues, // deprecated — use `values`
       });
     }
 
@@ -1682,7 +1655,6 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
         error: hasError,
         field,
         values: formValues,
-        allValues: formValues, // deprecated — use `values`
       });
     }
 
@@ -1911,7 +1883,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             readOnly={isReadOnly}
             disabled={isDisabled}
             inline={field.inline}
-            size={resolveToggleSize(field)}
+            size={field.size}
             onChange={fieldOnChange}
             {...(field.fieldProps || {})}
           >
@@ -1925,9 +1897,9 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             {...commonProps}
             toggleType="checkboxList"
             value={fieldValue || []}
-            options={normalizeToggleGroupOptions(options)}
+            options={options || []}
             inline={field.inline}
-            size={resolveToggleSize(field)}
+            size={field.size}
             onChange={fieldOnChange}
           />
         );
@@ -1938,16 +1910,14 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             {...commonProps}
             toggleType="radioButtonList"
             value={fieldValue}
-            options={normalizeToggleGroupOptions(options)}
+            options={options || []}
             inline={field.inline}
-            size={resolveToggleSize(field)}
+            size={field.size}
             onChange={fieldOnChange}
           />
         );
 
       case "file": {
-        const FileUploadComp = HubSpot.FileUpload;
-        const FileViewerComp = HubSpot.FileViewer;
         const uploadedFiles = Array.isArray(fieldValue) ? fieldValue : [];
         const fileIds = uploadedFiles
           .map((file) => (file && typeof file === "object" ? file.id : file))
@@ -1963,8 +1933,8 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
               <Text variant="microcopy">{field.description}</Text>
             )}
             {isReadOnly || isDisabled ? (
-              FileViewerComp && fileIds.length > 0 ? (
-                <FileViewerComp
+              fileIds.length > 0 ? (
+                <FileViewer
                   fileIds={fileIds}
                   displayMode={field.displayMode || "list"}
                   {...(field.fieldProps || {})}
@@ -1976,8 +1946,8 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
                     : "No files uploaded"}
                 </Text>
               )
-            ) : FileUploadComp ? (
-              <FileUploadComp
+            ) : (
+              <FileUpload
                 fileLimit={field.fileLimit}
                 attachToRecord={field.attachToRecord}
                 allowedFileExtensions={field.allowedFileExtensions}
@@ -1985,7 +1955,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
                 onRemoveFile={field.onRemoveFile}
                 {...(field.fieldProps || {})}
               />
-            ) : null}
+            )}
             {hasError && !renderFieldError && (
               <Text variant="microcopy">{fieldError}</Text>
             )}

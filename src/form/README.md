@@ -53,8 +53,8 @@ Every field maps to a native HubSpot UI Extension component with full prop suppo
 | `checkbox` | `Checkbox` | `inline`, `size` (`"sm"` or `"md"`) |
 | `checkboxGroup` | `ToggleGroup checkboxList` | `options`, `inline`, `size` (`"sm"` or `"md"`) |
 | `radioGroup` | `ToggleGroup radioButtonList` | `options`, `inline`, `size` (`"sm"` or `"md"`) |
-| `file` | `FileUpload` | `fileLimit`, `attachToRecord`, `allowedFileExtensions`, `onRemoveFile` (requires `@hubspot/ui-extensions` >= 1.2.0; renders `FileViewer` or file names when `readOnly`) |
-| `fileViewer` | `FileViewer` | `source`, `fileIds`, `displayMode`, `autoRefresh`, `pageSize` — display-only (requires `@hubspot/ui-extensions` >= 1.2.0) |
+| `file` | `FileUpload` | `fileLimit`, `attachToRecord`, `allowedFileExtensions`, `onRemoveFile`. Read-only fields display a `FileViewer` or file names. |
+| `fileViewer` | `FileViewer` | `source`, `fileIds`, `displayMode`, `autoRefresh`, `pageSize` (display-only) |
 | `display` | Custom render | Render-only, no form value or validation |
 | `slot` | Custom render | Alias of `display` — clearer name for injecting JSX between fields |
 | `repeater` | Sub-field rows | `fields`, `min`, `max` — add/remove dynamic rows |
@@ -176,10 +176,10 @@ Built-in validators run in order, first failure wins:
   validators: [                                      // 4) custom sync validators
     (value) => value.endsWith("@example.com") ? true : "Use your company email",
   ],
-  validate: async (value, allValues, { signal }) => { // 5) custom async validator
+  validate: async (value, values, { signal }) => { // 5) custom async validator
     const exists = await checkEmailExists(value, { signal });
     if (exists) return "Email already in use";
-    if (value === allValues.confirmEmail) return true;
+    if (value === values.confirmEmail) return true;
     return "Emails must match";
   },
 }
@@ -461,13 +461,13 @@ Each step can have per-step validation:
 { name: "notify", type: "toggle", label: "Notifications", size: "sm", labelDisplay: "inline" }
 
 // Small checkbox
-{ name: "agree", type: "checkbox", label: "I agree to terms", variant: "small" }
+{ name: "agree", type: "checkbox", label: "I agree to terms", size: "sm" }
 
 // Inline checkbox group
 { name: "colors", type: "checkboxGroup", label: "Colors", options: COLORS, inline: true }
 
-// Radio group with small variant
-{ name: "size", type: "radioGroup", label: "Size", options: SIZES, inline: true, variant: "small" }
+// Radio group with small size
+{ name: "size", type: "radioGroup", label: "Size", options: SIZES, inline: true, size: "sm" }
 ```
 
 ### Date & Time
@@ -834,7 +834,7 @@ To keep specific fields editable while the rest of the form is locked, set `alwa
   name: "email",
   type: "text",
   label: "Email",
-  validate: async (value, allValues, { signal }) => {
+  validate: async (value, values, { signal }) => {
     const exists = await checkEmailExists(value, { signal });
     return exists ? "Email already in use" : true;
   },
@@ -969,7 +969,7 @@ Change handlers on field definitions that can update other fields:
   name: "zip",
   type: "text",
   label: "ZIP Code",
-  onFieldChange: async (value, allValues, { setFieldValue }) => {
+  onFieldChange: async (value, values, { setFieldValue }) => {
     if (value.length === 5) {
       const geo = await lookupZip(value);
       setFieldValue("city", geo.city);
@@ -1247,7 +1247,7 @@ try {
 | `values` | `Record<string, unknown>` | - | Controlled values |
 | `onChange` | `(values) => void` | - | Change callback (controlled) |
 | `errors` | `Record<string, string>` | - | Controlled validation errors |
-| `onFieldChange` | `(name, value, allValues) => void` | - | Per-field change |
+| `onFieldChange` | `(name, value, values) => void` | - | Per-field change |
 | `validateOnChange` | `boolean` | `false` | Validate on keystroke |
 | `validateOnBlur` | `boolean` | `true` | Validate on blur |
 | `validateOnSubmit` | `boolean` | `true` | Validate all before submit |
@@ -1320,14 +1320,14 @@ try {
 | `width` | `"full"` | All | Span all columns regardless of column count |
 | `visible` | `(values) => boolean` | All | Conditional visibility |
 | `dependsOnConfig` | `{ field, display?, label?, message? }` | All | Grouped dependent config alias |
-| `validate` | `(value, allValues, context?) => true \| string \| Promise` | All | Custom validation (sync or async) |
-| `validators` | `Array<(value, allValues, context?) => true \| string \| Promise>` | All | Additional custom validators (run before `validate`) |
+| `validate` | `(value, values, context?) => true \| string \| Promise` | All | Custom validation (sync or async) |
+| `validators` | `Array<(value, values, context?) => true \| string \| Promise>` | All | Additional custom validators (run before `validate`) |
 | `useDefaultValidators` | `boolean` | All | Enable/disable built-in type/shape validation (default `true`) |
 | `validateDebounce` | `number` | All | Debounce async validation (ms) |
 | `debounce` | `number` | All | Debounce onChange callback (ms) |
 | `loading` | `boolean` | All | Field-level loading: disables the input; select/multiselect also render an inline `LoadingSpinner` (set automatically by `makeCrmSearchSelectField` / `makeCrmSearchMultiSelectField`) |
 | `group` | `string` | All | Divider-based field grouping |
-| `onFieldChange` | `(value, allValues, helpers) => void` | All | Cross-field side effects |
+| `onFieldChange` | `(value, values, helpers) => void` | All | Cross-field side effects |
 | `transformIn` | `(rawValue) => displayValue` | All | Storage → display transform (on load) |
 | `transformOut` | `(displayValue) => rawValue` | All | Display → storage transform (on save) |
 | `fields` | `Field[] \| (item) => Field[]` | repeater, fieldGroup | Sub-field definitions (array for repeater, function for fieldGroup) |
@@ -1340,7 +1340,7 @@ try {
 | `min` / `max` | `number \| DateValue \| TimeValue` | number, stepper, currency, date, time | Range limits |
 | `minValidationMessage` / `maxValidationMessage` | `string` | date | Custom range error text |
 | `options` | `Option[] \| (values) => Option[]` | select, multiselect, checkboxGroup, radioGroup | Dropdown/toggle options (`readOnly` supported on toggle-group options) |
-| `variant` | `string` | select | Visual style (`"input"` or `"transparent"`; legacy `"small"`/`"medium"` on checkbox/toggle groups is still mapped to `size`) |
+| `variant` | `"input" \| "transparent"` | select | Visual style |
 | `inline` | `boolean` | checkbox, checkboxGroup, radioGroup | Horizontal layout |
 | `currency` | `string` | currency | ISO 4217 code |
 | `precision` | `number` | number, stepper, currency | Decimal places |
@@ -1373,7 +1373,7 @@ try {
 | `associationLabels` | `string[]` | crmAssociationPropertyList | Limit to associations matching these labels |
 | `filters` | `Array<{ operator, property, value }>` | crmAssociationPropertyList | Filter the associated records |
 | `sort` | `Array<{ columnName, direction: 1 \| -1 }>` | crmAssociationPropertyList | Sort associated records |
-| `render` | `(props) => ReactNode` | All | Custom render escape hatch. Helpers: `{ value, onChange, error, values, setFieldValue, setFieldError }`. (`allValues` is also passed but deprecated — use `values`.) |
+| `render` | `(props) => ReactNode` | All | Custom render escape hatch. Helpers: `{ value, onChange, error, values, setFieldValue, setFieldError }`. |
 | `fieldProps` | `Record<string, unknown>` | All | Pass-through to HubSpot component |
 
 ### Ref API
@@ -1393,4 +1393,4 @@ try {
 ## Peer Dependencies
 
 - `react` >= 18.0.0
-- `@hubspot/ui-extensions` >= 0.14.0 (`file` and `fileViewer` fields require `@hubspot/ui-extensions` >= 1.2.0)
+- `@hubspot/ui-extensions` >= 1.2.0

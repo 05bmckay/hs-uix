@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Icon, Illustration, EmptyState, StatisticsTrend, Modal, ModalBody, Select } from "@hubspot/ui-extensions";
+import { Icon, Illustration, EmptyState, StatisticsTrend, Select } from "@hubspot/ui-extensions";
 import { SafeIcon } from "./SafeIcon.js";
 import { SafeIllustration } from "./SafeIllustration.js";
 import { SafeEmptyState } from "./SafeEmptyState.js";
 import { SafeStatisticsTrend } from "./SafeStatisticsTrend.js";
-import { SafePopover } from "./SafePopover.js";
 import {
   SafeSelect,
   SafeDataTable,
@@ -121,17 +120,6 @@ describe("SafeStatisticsTrend", () => {
     const el = SafeStatisticsTrend({ direction: "sideways", value: "5%" });
     expect(el.props.direction).toBe("increase");
     expect(el.props.value).toBe("5%");
-  });
-});
-
-describe("SafePopover", () => {
-  it("uses a supported Modal overlay and drops Popover-only props", () => {
-    const el = SafePopover({ placement: "bottom", variant: "longform", children: "content" });
-    expect(el.type).toBe(Modal);
-    expect(el.props.placement).toBeUndefined();
-    expect(el.props.variant).toBeUndefined();
-    expect(el.props.children.type).toBe(ModalBody);
-    expect(el.props.children.props.children).toBe("content");
   });
 });
 

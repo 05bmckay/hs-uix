@@ -32,7 +32,6 @@ import {
   SafeEmptyState,   // bad imageName → known alias or "components", not a throw
   SafeIllustration, // bad name → alias repair or "emptyState", defaults missing alt
   SafeDataTable,    // data/columns/… undefined → [] (empty table, not a blank page)
-  SafePopover,      // stable Modal-backed compatibility overlay
 } from "hs-uix/safe";
 
 <SafeIcon name="duplicate" />        {/* renders "copy", warns once */}
@@ -51,7 +50,6 @@ import {
 | `SafeEmptyState` | `imageName` | `null`/valid → pass-through. Known alias (`new-project`→`components`, …) or unknown → falls back (default `"components"`) instead of throwing. |
 | `SafeIllustration` | `name`, `alt` | Valid → native pass-through. Known alias (`empty-state`→`emptyState`, `components`→`buildingBlocks`, …) or unknown → falls back (default `"emptyState"`). Missing `alt` defaults to `""`. |
 | `SafeStatisticsTrend` | `direction` | Valid / non-string → pass-through. Alias (`increasing`, `up`, `positive`, …) → repaired. Unknown string → `"increase"`. |
-| `SafePopover` | overlay compatibility | Always renders its content in a supported native Modal. Older SDK packages can still export the removed experimental Popover even though the current renderer rejects it, so export detection is not safe. Set `fallbackTitle` and `fallbackWidth` to customize the modal. |
 
 ### Array-coercing wrappers
 

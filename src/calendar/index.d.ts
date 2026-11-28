@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 // ---------------------------------------------------------------------------
 
 export type CalendarView = "month" | "week" | "day" | "agenda" | "resource";
-export type CalendarOverlayMode = "popover" | "modal" | "panel" | "none";
+export type CalendarOverlayMode = "modal" | "panel" | "none";
 export type CalendarFilterType = "select" | "multiselect" | "dateRange";
 
 /** Any date shape the calendar can coerce: Date, epoch ms, ISO string, or a
@@ -283,7 +283,7 @@ export interface CalendarProps<Event = Record<string, unknown>> {
   onRangeChange?: (range: CalendarRange) => void;
 
   // Event interactivity
-  /** How an event opens. Default "popover"; the legacy popover option is rendered as a supported Modal. */
+  /** Event detail overlay. Defaults to "modal". The day overflow list always opens in a Modal. */
   overlayMode?: CalendarOverlayMode;
   /** Override the overlay body for an event. */
   renderEventDetail?: (event: CalendarNormalizedEvent<Event>) => ReactNode;

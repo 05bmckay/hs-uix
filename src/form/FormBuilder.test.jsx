@@ -5,6 +5,7 @@ import {
   Checkbox,
   FileUpload,
   FileViewer,
+  Input,
   NumberInput,
   Toggle,
   ToggleGroup,
@@ -12,8 +13,8 @@ import {
 
 import { FormBuilder } from "./FormBuilder.jsx";
 
-describe("FormBuilder — @hubspot/ui-extensions 1.2.0 compatibility and features", () => {
-  it("uses camelCase readOnly on Toggle and size (not variant) on Checkbox and ToggleGroup", () => {
+describe("FormBuilder", () => {
+  it("forwards readOnly and size to native controls", () => {
     const renderer = createRenderer("crm.record.tab");
 
     renderer.render(
@@ -21,14 +22,14 @@ describe("FormBuilder — @hubspot/ui-extensions 1.2.0 compatibility and feature
         onSubmit={() => {}}
         fields={[
           { name: "active", type: "toggle", label: "Active", readOnly: true },
-          { name: "agree", type: "checkbox", label: "Agree", variant: "sm" },
+          { name: "agree", type: "checkbox", label: "Agree", size: "sm" },
           {
             name: "tags",
             type: "checkboxGroup",
             label: "Tags",
             size: "md",
             options: [
-              { label: "A", value: "a", readonly: true },
+              { label: "A", value: "a", readOnly: true },
               { label: "B", value: "b", readOnly: false },
             ],
           },
@@ -36,7 +37,7 @@ describe("FormBuilder — @hubspot/ui-extensions 1.2.0 compatibility and feature
             name: "tier",
             type: "radioGroup",
             label: "Tier",
-            variant: "small",
+            size: "sm",
             options: [{ label: "Pro", value: "pro" }],
           },
           { name: "price", type: "number", label: "Price", textAlign: "right" },
@@ -58,10 +59,83 @@ describe("FormBuilder — @hubspot/ui-extensions 1.2.0 compatibility and feature
     expect(groups[0].props.variant).toBeUndefined();
     expect(groups[0].props.options[0]).toEqual({ label: "A", value: "a", readOnly: true });
     expect(groups[0].props.options[0].readonly).toBeUndefined();
-    expect(groups[1].props.size).toBe("small");
+    expect(groups[1].props.size).toBe("sm");
     expect(groups[1].props.variant).toBeUndefined();
 
     expect(renderer.find(NumberInput).props.textAlign).toBe("right");
+  });
+
+  it("does not derive native props from legacy variant and readonly keys", () => {
+    const renderer = createRenderer("crm.record.tab");
+    const options = [{ label: "A", value: "a", readonly: true }];
+
+    renderer.render(
+      <FormBuilder
+        onSubmit={() => {}}
+        fields={[
+          { name: "agree", type: "checkbox", label: "Agree", variant: "sm" },
+          { name: "tags", type: "checkboxGroup", label: "Tags", variant: "small", options },
+          { name: "tier", type: "radioGroup", label: "Tier", variant: "medium", options },
+        ]}
+      />
+    );
+
+    const groups = renderer.findAll(ToggleGroup);
+    expect(groups).toHaveLength(2);
+    for (const control of [renderer.find(Checkbox), ...groups]) {
+      expect(control.props.variant).toBeUndefined();
+      expect(control.props.size).toBeUndefined();
+    }
+    for (const group of groups) {
+      expect(group.props.options[0]).not.toHaveProperty("readOnly");
+    }
+  });
+
+  it("exposes values to custom renderers, validators, and field change callbacks", async () => {
+    const renderer = createRenderer("crm.record.tab");
+    const formRef = createRef();
+    const onSubmit = vi.fn();
+    const onFieldChange = vi.fn();
+    const onNameChange = vi.fn();
+    const validate = vi.fn(async () => true);
+    const renderField = vi.fn(() => null);
+    const renderPlugin = vi.fn(() => null);
+    const renderSlot = vi.fn(() => null);
+    const renderDisplay = vi.fn(() => null);
+
+    renderer.render(
+      <FormBuilder
+        ref={formRef}
+        onSubmit={onSubmit}
+        onFieldChange={onFieldChange}
+        initialValues={{ name: "Avery" }}
+        fieldTypes={{ custom: { render: renderPlugin } }}
+        fields={[
+          { name: "name", type: "text", label: "Name", validate, onFieldChange: onNameChange },
+          { name: "rendered", type: "text", label: "Rendered", render: renderField },
+          { name: "plugin", type: "custom", label: "Plugin" },
+          { name: "slot", type: "slot", render: renderSlot },
+          { name: "display", type: "display", render: renderDisplay },
+        ]}
+      />
+    );
+
+    renderer.find(Input, { name: "name" }).trigger("onChange", "Sam");
+    const expectedValues = expect.objectContaining({ name: "Sam" });
+    for (const render of [renderField, renderPlugin, renderSlot, renderDisplay]) {
+      const [context] = render.mock.lastCall;
+      expect(context.values).toEqual(expectedValues);
+      expect(context).not.toHaveProperty("allValues");
+    }
+    expect(onFieldChange).toHaveBeenCalledWith("name", "Sam", expectedValues);
+    expect(onNameChange).toHaveBeenCalledWith("Sam", expectedValues, {
+      setFieldValue: expect.any(Function),
+      setFieldError: expect.any(Function),
+    });
+
+    await formRef.current.submit();
+    expect(validate).toHaveBeenCalledWith("Sam", expectedValues, { signal: expect.any(AbortSignal) });
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 
   it("renders stable FileUpload and FileViewer field types and excludes fileViewer from submit values", async () => {

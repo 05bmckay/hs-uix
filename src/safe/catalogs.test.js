@@ -10,7 +10,7 @@ import {
   TREND_DIRECTION_ALIASES,
   SAFE_ARRAY_PROPS,
   SAFE_DERIVE_PROPS,
-} from "./catalogs.js";
+} from "./index.js";
 
 describe("catalogs", () => {
   it("ships the full native icon whitelist", () => {

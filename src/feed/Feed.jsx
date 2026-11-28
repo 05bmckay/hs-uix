@@ -179,7 +179,7 @@ const renderMaybe = (renderer, item, index) => {
 };
 
 const isEmptyFilterValue = (value) => {
-  if (value == null || value === "" || value === "all") return true;
+  if (value == null || value === "") return true;
   if (Array.isArray(value)) return value.length === 0;
   if (typeof value === "object") return !value.from && !value.to;
   return false;
@@ -195,7 +195,7 @@ const getDefaultFilterValue = (filter) => {
   if (filter.defaultValue !== undefined) return filter.defaultValue;
   if (filter.type === "multiselect") return [];
   if (filter.type === "dateRange") return { from: null, to: null };
-  return filter.includeAll === false ? "" : "all";
+  return "";
 };
 
 const getRecordLabel = (recordLabel, count) => {
@@ -599,7 +599,7 @@ const FeedToolbar = ({
         inlineLimit: filterInlineLimit,
         namePrefix: "feed-filter",
         onChange: onFilter,
-        allValue: "all",
+        allValue: "",
         overflowButtonSize: "sm",
         filtersButtonLabel: labels.filtersButton || "Filters",
         labels,
