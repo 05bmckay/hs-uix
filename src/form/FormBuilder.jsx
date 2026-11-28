@@ -38,13 +38,13 @@ import {
   ToggleGroup,
   FileUpload,
   FileViewer,
+  Icon,
   Modal,
   ModalBody,
   ModalFooter,
   LoadingSpinner,
   useExtensionActions,
 } from "@hubspot/ui-extensions";
-import { Icon } from "../common-components/Icon.js";
 
 import {
   CrmPropertyList,

@@ -42,6 +42,21 @@
       "import": "./dist/filter.mjs",
       "require": "./dist/filter.js"
     },
+    "./wizard": {
+      "types": "./wizard.d.ts",
+      "import": "./dist/wizard.mjs",
+      "require": "./dist/wizard.js"
+    },
+    "./crm": {
+      "types": "./crm.d.ts",
+      "import": "./dist/crm.mjs",
+      "require": "./dist/crm.js"
+    },
+    "./pages": {
+      "types": "./pages.d.ts",
+      "import": "./dist/pages.mjs",
+      "require": "./dist/pages.js"
+    },
     "./experimental": {
       "types": "./experimental.d.ts",
       "import": "./dist/experimental.mjs",
@@ -72,6 +87,9 @@
     "feed.d.ts",
     "calendar.d.ts",
     "filter.d.ts",
+    "wizard.d.ts",
+    "crm.d.ts",
+    "pages.d.ts",
     "experimental.d.ts",
     "common-components.d.ts",
     "utils.d.ts",

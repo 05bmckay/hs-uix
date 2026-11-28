@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import type { BuiltOption } from "./utils";
 import type {
   AutoTagOptions,
   AutoTagVariant,
   AutoStatusTagOptions,
   AutoStatusTagVariant,
 } from "./utils";
+
+export * from "./src/common-components/Skeleton";
 
 export interface AutoTagProps extends AutoTagOptions {
   value?: unknown;
@@ -415,142 +416,6 @@ export interface CollectionToolbarProps {
   uniqueNames?: boolean;
 }
 
-export interface CrmLookupSelectProps {
-  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | "ticket" | "tickets" | string;
-  properties?: string[];
-  name?: string;
-  label?: string;
-  value?: string | number | boolean | Array<string | number | boolean>;
-  onChange?: (value: string | number | boolean | Array<string | number | boolean>) => void;
-  multiple?: boolean;
-  placeholder?: string;
-  description?: string;
-  tooltip?: string;
-  required?: boolean;
-  readOnly?: boolean;
-  error?: boolean;
-  validationMessage?: string;
-  variant?: "transparent" | "input";
-  debounce?: number;
-  minSearchLength?: number;
-  pageLength?: number;
-  option?: {
-    label?: string | ((row: Record<string, unknown>) => unknown);
-    value?: string | ((row: Record<string, unknown>) => unknown);
-    description?: string | ((row: Record<string, unknown>) => unknown);
-    fallbackLabel?: string;
-    mapOption?: (row: Record<string, unknown>) => BuiltOption;
-  };
-  labelProperty?: string | ((row: Record<string, unknown>) => unknown);
-  valueProperty?: string | ((row: Record<string, unknown>) => unknown);
-  descriptionProperty?: string | ((row: Record<string, unknown>) => unknown);
-  selectedOptions?: BuiltOption | BuiltOption[];
-  format?: Record<string, unknown>;
-  row?: Record<string, unknown>;
-  baseConfig?: Record<string, unknown>;
-  query?: string;
-  onSearchChange?: (query: string) => void;
-  noResultsOption?: BuiltOption;
-  loadingOption?: BuiltOption;
-  selectProps?: Record<string, unknown>;
-}
-
-/** Dotted property path ("properties.domain") or accessor function. */
-export type CrmRecordPickerFieldAccessor =
-  | string
-  | ((record: Record<string, unknown>) => unknown);
-
-export type CrmRecordPickerId = string | number;
-
-export type CrmRecordPickerRecord = Record<string, unknown>;
-
-/** A scalar or array of record ids and/or record objects. */
-export type CrmRecordPickerValue =
-  | CrmRecordPickerId
-  | CrmRecordPickerRecord
-  | Array<CrmRecordPickerId | CrmRecordPickerRecord>;
-
-export interface CrmRecordPickerOption {
-  label: ReactNode;
-  value: CrmRecordPickerId;
-  description?: string;
-}
-
-export interface CrmRecordPickerCreateConfig {
-  /** Static label or `(term) => label` formatter. Default `Create "<term>"`. */
-  label?: string | ((term: string) => string);
-  /** Create the record for the search term; return the new record or its id. */
-  onCreate: (
-    searchTerm: string
-  ) =>
-    | Promise<CrmRecordPickerRecord | CrmRecordPickerId>
-    | CrmRecordPickerRecord
-    | CrmRecordPickerId;
-}
-
-export interface CrmRecordPickerProps {
-  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | "ticket" | "tickets" | string;
-  properties?: string[];
-  labelField?: CrmRecordPickerFieldAccessor;
-  descriptionField?: CrmRecordPickerFieldAccessor;
-  value?: CrmRecordPickerValue;
-  defaultValue?: CrmRecordPickerValue;
-  /**
-   * Multi mode passes (ids, records) arrays; single mode passes a scalar id
-   * (or null) and the matching record (or null). Records never seen by the
-   * picker come back as `{ objectId: id }` stubs.
-   */
-  onChange?: (
-    ids: CrmRecordPickerId[] | CrmRecordPickerId | null,
-    records: CrmRecordPickerRecord[] | CrmRecordPickerRecord | null
-  ) => void;
-  multi?: boolean;
-  max?: number;
-  placeholder?: string;
-  label?: string;
-  name?: string;
-  required?: boolean;
-  readOnly?: boolean;
-  error?: boolean;
-  validationMessage?: string;
-  description?: string;
-  tooltip?: string;
-  variant?: "transparent" | "input";
-  pageLength?: number;
-  debounce?: number;
-  minSearchLength?: number;
-  filterMap?: (
-    filters: Record<string, unknown>,
-    params: Record<string, unknown>
-  ) => unknown;
-  allowCreate?: false | CrmRecordPickerCreateConfig;
-  fallbackLabel?: string;
-  format?: Record<string, unknown>;
-  baseConfig?: Record<string, unknown>;
-  onSearchChange?: (query: string) => void;
-  [key: string]: unknown;
-}
-
-export interface CrmRecordPickerCreateOptionRules {
-  allowCreate?: false | true | CrmRecordPickerCreateConfig;
-  searchTerm?: string;
-  options?: CrmRecordPickerOption[];
-  searching?: boolean;
-  createPending?: boolean;
-  atMax?: boolean;
-}
-
-export interface CrmRecordPickerOptionConfig {
-  labelField?: CrmRecordPickerFieldAccessor;
-  descriptionField?: CrmRecordPickerFieldAccessor;
-  fallbackLabel?: string;
-}
-
-export interface CrmRecordPickerSelection {
-  ids: CrmRecordPickerId[];
-  records: CrmRecordPickerRecord[];
-}
-
 export interface StyledTextFormat {
   fontWeight?: "bold" | "demibold" | "regular" | number;
   italic?: boolean;
@@ -651,8 +516,6 @@ export declare function CollectionToolbar(props: CollectionToolbarProps): ReactN
 export declare function SectionHeader(props: SectionHeaderProps): ReactNode;
 export declare function KeyValueList(props: KeyValueListProps): ReactNode;
 export declare function AvatarStack(props: AvatarStackProps): ReactNode;
-export declare function CrmLookupSelect(props: CrmLookupSelectProps): ReactNode;
-export declare function CrmRecordPicker(props: CrmRecordPickerProps): ReactNode;
 export declare function Icon(props: IconProps): ReactNode;
 /** Custom glyph names registered in this library (excludes native names). */
 export declare const ICON_NAMES: string[];

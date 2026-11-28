@@ -11,6 +11,7 @@ import {
   filterRows,
   searchRows,
 } from "./query.js";
+import { getByPath } from "./objectPath.js";
 
 describe("getEmptyFilterValue", () => {
   it("returns [] for multiselect", () => {
@@ -213,5 +214,20 @@ describe("searchRows", () => {
     const out = searchRows(rows, "acme", ["name"], { fuzzy: true });
     expect(out.length).toBeGreaterThan(0);
     expect(out.every((r) => r.name.includes("Acme"))).toBe(true);
+  });
+});
+
+describe("getByPath", () => {
+  const obj = { a: { b: { c: 42 } }, name: "x", nil: null };
+
+  it("reads nested dotted paths, functions, and coerced keys, returning undefined when missing", () => {
+    expect(getByPath(obj, "a.b.c")).toBe(42);
+    expect(getByPath(obj, "name")).toBe("x");
+    expect(getByPath(obj, "a.x.y")).toBeUndefined();
+    expect(getByPath(obj, "nil.deep")).toBeUndefined();
+    expect(getByPath(obj, "")).toBeUndefined();
+    expect(getByPath(obj, undefined)).toBeUndefined();
+    expect(getByPath(obj, (o) => o.a.b.c)).toBe(42);
+    expect(getByPath({ 1: "one" }, 1)).toBe("one");
   });
 });

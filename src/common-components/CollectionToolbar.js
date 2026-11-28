@@ -3,11 +3,11 @@ import {
   Box,
   Button,
   Flex,
+  Icon,
   SearchInput,
 } from "@hubspot/ui-extensions";
 import { ActiveFilterChips } from "./ActiveFilterChips.js";
 import { CollectionFilterControl } from "./CollectionFilterControl.js";
-import { Icon } from "./Icon.js";
 
 const h = React.createElement;
 
@@ -106,7 +106,7 @@ export const CollectionToolbar = ({
               ? h(
                 Button,
                 {
-                  variant: "transparent",
+                  variant: "secondary",
                   size: filters?.overflowButtonSize || "small",
                   onClick: () => setShowMoreFilters((prev) => !prev),
                 },

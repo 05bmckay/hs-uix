@@ -59,7 +59,7 @@ export const inferSkeletonSpec = (typeName, props = {}) => {
     case "CrmAssociationsDataTable":
       return {
         kind: "table",
-        rows: clamp(props.pageSize ?? 5, 1, 10),
+        rows: clamp(props.tablePageSize ?? props.pageSize ?? 5, 1, 10),
         columns: clamp(
           props.columns?.length ?? props.properties?.length ?? 4,
           1,

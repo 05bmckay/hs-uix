@@ -1,1 +1,1 @@
-export * from "./src/crm/index.d.ts";
+export * from "./src/crm/index";

@@ -9,7 +9,7 @@ import type {
   CrmAssociationsDataTableProps,
   CrmDataTableProps,
   CrmKanbanProps,
-} from "../../utils";
+} from "../crm/index";
 
 // ---------------------------------------------------------------------------
 // Catalogs

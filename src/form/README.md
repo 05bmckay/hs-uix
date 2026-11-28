@@ -1354,14 +1354,14 @@ try {
 | `labelDisplay` | `"inline" \| "top" \| "hidden"` | toggle | Label position |
 | `textChecked` / `textUnchecked` | `string` | toggle | Custom ON/OFF text |
 | `fileLimit` | `number` | file | Maximum uploaded files allowed by `FileUpload` (also enforced in validation) |
-| `attachToRecord` | `{ objectTypeId, objectId }` | file | CRM record to attach uploaded files to |
-| `allowedFileExtensions` | `string[]` | file | Allowed file extensions (e.g. `[".pdf", ".png"]`) |
+| `attachToRecord` | `{ objectType, objectId } \| Array<{ objectType, objectId }>` | file | CRM record(s) to attach uploaded files to |
+| `allowedFileExtensions` | `string[]` | file | Allowed file extensions without leading dots (e.g. `["pdf", "png"]`) |
 | `onRemoveFile` | `(file) => void` | file | Callback when a file is removed from `FileUpload` |
-| `source` | `"record" \| "files"` | fileViewer | Data source for `FileViewer` (`"record"` or `"files"`) |
-| `fileIds` | `string[]` | fileViewer | File IDs to display when `source="files"` |
-| `displayMode` | `"compact" \| "expanded" \| "carousel"` | fileViewer | Layout mode for `FileViewer` |
-| `autoRefresh` | `boolean` | fileViewer | Auto-refresh files attached to the record |
-| `pageSize` | `number` | fileViewer | Number of files per page in `FileViewer` |
+| `source` | `"app" \| "appUser"` | fileViewer | Data source for `FileViewer` (`"app"` or `"appUser"`) |
+| `fileIds` | `number[]` | fileViewer | File IDs to display in `FileViewer` |
+| `displayMode` | `"attachment" \| "list"` | fileViewer | Layout mode for `FileViewer` (`"attachment"` cards or compact `"list"`) |
+| `autoRefresh` | `boolean` | fileViewer | Auto-refresh files when a `FileUpload` in the same extension completes |
+| `pageSize` | `number` | fileViewer | Number of files per page in `FileViewer` (clamped at 500) |
 | `format` | `string` | date, datetime | Date display format |
 | `timezone` | `"userTz" \| "portalTz"` | date, time, datetime | Timezone context |
 | `interval` | `number` | time, datetime | Minutes between time options |

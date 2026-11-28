@@ -217,8 +217,6 @@ Every knob stays overridable per board — density only shifts the defaults.
 
 ### Per-stage "Load more" and stage controls
 
-![Kanban — Select + load more preset](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/kanban/assets/select-load-more-preset.png)
-
 Per-column pagination via an `onLoadMore` handler and `stageMeta[stage].hasMore`, plus inline `Select` stage controls on each card (`stageControl="select"`). Switch to `"menu"` for action-menu style transitions, or `"none"` for read-only boards.
 
 ```jsx
@@ -813,7 +811,7 @@ These come from HubSpot UI Extensions itself, not Kanban:
 | No row expansion | Cards are read-mostly; expandable detail rows aren't supported. Route to the CRM record for full edits. |
 | No export | No built-in CSV/Excel export. Pair with a serverless function. |
 
-See [`src/kanban/SPEC.md`](./SPEC.md) for the full design doc, decision log, and roadmap.
+See [`kanban.d.ts`](../../kanban.d.ts) for the full typed API.
 
 ---
 

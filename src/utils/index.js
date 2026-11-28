@@ -1,7 +1,5 @@
 export * from "./applyPatches.js";
 export * from "./collections.js";
-export * from "./crmSearchAdapters.js";
-export * from "./crmRecordAdapters.js";
 export * from "./formatters.js";
 export * from "./hubspotValues.js";
 export * from "./options.js";

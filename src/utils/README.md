@@ -388,7 +388,7 @@ const CARD_FIELDS = deriveCardFieldsFromColumns(COLUMNS, {
 - **Port `renderCell` that assumes a table context** (e.g. returns `<TableCell>` elements). If your renderer targets a `<td>`-shaped cell, it'll need a card-compatible version. Plain value formatters and `<Link>` / `<Tag>` / `<Text>` renderers carry over fine.
 - **Adapt sort.** DataTable's per-column sort (click column header) and Kanban's board-wide `sortOptions` are different models — you still maintain a separate `sortOptions` array for Kanban.
 
-See also: [Kanban SPEC § cardFields](../kanban/SPEC.md#44-card-rendering--declarative-vs-render-prop).
+See also: [Kanban README](../kanban/README.md).
 
 ---
 

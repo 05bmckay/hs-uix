@@ -19,11 +19,11 @@ import {
   Accordion,
   Button,
   Flex,
+  Icon,
   Link,
   ProgressBar,
   Text,
 } from "@hubspot/ui-extensions";
-import { Icon } from "../common-components/Icon.js";
 import { SectionHeader } from "../common-components/SectionHeader.js";
 import { nodeTextOr } from "../common-components/nodeText.js";
 import { getChecklistProgress } from "./wizardState.js";

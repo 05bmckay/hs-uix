@@ -6,131 +6,95 @@
 
 [← All hs-uix components](../../README.md)
 
-APIs that are shipping for real-world feedback but whose surface may still
-change in a minor release. Graduating components move to a stable subpath or
-barrel with compatibility re-exports left here for at least one minor version.
-See the [experimental graduation audit](../../docs/experimental-graduation-audit.md)
-for current decisions, blockers, and migration policies.
+APIs staged for real-world feedback — built on `@hubspot/ui-extensions@1.2.0`'s newest experimental capabilities (`useRecordAggregation`, `PieChart`, and `crm.bulkActions`). Previously experimental surfaces (`Wizard` / `OnboardingChecklist`, `DataTable` row expansion, and `Skeleton`) graduated in v3.0 to `hs-uix/wizard`, `hs-uix/datatable`, and `hs-uix/common-components`.
 
 Currently here:
 
-- **`Wizard` / `OnboardingChecklist`** — available only from this experimental
-  subpath; a future graduation would add `hs-uix/wizard`.
-- **`ExperimentalDataTable`** — an alias of DataTable with the in-progress
-  row-expansion API documented and typed experimentally.
-- **`Skeleton`** (+ `SkeletonText`, `SkeletonBox`, `SkeletonCircle`,
-  `SkeletonTable`, `makeSkeletonDataUri`, `SKELETON_WIDTH_TOKENS`) — loading
-  placeholders, documented below.
+- **CRM Analytics (`CrmChart`, `CrmMetricBar`, `useRecordAggregationDataSource`)** — server-aggregated HubSpot charts (`BarChart`, `LineChart`, `PieChart`) and KPI `Statistics` bars powered by `useRecordAggregation`.
+- **`BulkActionRunner`** (+ `bulkRunner` pure helpers) — guided multi-step workflow for `crm-bulk-action` panels/modals (`Review → Configure → Run → Results` with batched progress and failure retry).
+- **Low-level Skeleton SVG helpers** (`makeSkeletonDataUri`, `SKELETON_WIDTH_TOKENS`) — for composing custom SVG data-URI placeholders.
 
 ---
 
-## Skeleton
-
-Content placeholders for loading states. `Spinner` says "something is
-happening"; `Skeleton` holds the **shape** of the incoming content so the
-layout doesn't jump when data lands. There is no native skeleton component and
-CSS is forbidden, so each placeholder is a gray rounded-rect SVG data URI
-rendered through the native `<Image>` — the same technique as `StyledText` and
-`AvatarStack`.
-
-One component, two modes.
-
-### Wrapper mode (auto) — the default way to use it
-
-Wrap any surface, pass `loading`, done. While loading, `Skeleton` never
-renders its children — it reads each child element's component name and props
-and draws a placeholder with the same footprint; when `loading` flips false
-the children render untouched.
+## CRM Analytics (`CrmChart`, `CrmMetricBar`, `useRecordAggregationDataSource`)
 
 ```jsx
-import { Skeleton } from "hs-uix/experimental";
+import { CrmChart, CrmMetricBar } from "hs-uix/experimental";
 
-<Skeleton loading={isLoading}>
-  <DataTable data={rows} columns={COLUMNS} pageSize={10} />
-</Skeleton>
-// while loading → a 10-row table skeleton with COLUMNS.length columns
+const dealPipeline = {
+  from: { objectType: "deals" },
+  dimensions: [{ property: "dealstage" }],
+  measures: [
+    { name: "total_amount", metric: "SUM", field: { property: "amount" } },
+    { name: "deal_count", metric: "COUNT" },
+  ],
+};
+
+<CrmMetricBar
+  title="Pipeline KPIs"
+  dependency={dealPipeline}
+  metrics={[
+    { name: "total_amount", label: "Pipeline", format: "currencyCompact", trend: "previous" },
+    { name: "deal_count", label: "Deals", format: "number" },
+  ]}
+/>
+
+<CrmChart
+  title="Pipeline by stage"
+  type="bar"
+  dependency={dealPipeline}
+  container="tile"
+/>
 ```
 
-Recognized children and what sizes their placeholder:
+`CrmChart` supports `type="bar" | "line" | "pie"`, auto-infers x/y/group axes and date field types from `dependency`, passes HubSpot's aggregation `labels` as `propertyLabels`, and shows subtle status indicators when results are truncated or served from cache.
 
-| Child | Shape | Sized from |
-|---|---|---|
-| `DataTable` / `CrmDataTable` | table rows | `columns.length` / `properties.length`, `pageSize` |
-| native `Table` | table rows | 4 × 3 default |
-| `Kanban` / `CrmKanban` | board columns of cards | `stages.length` |
-| `Feed` | avatar + text rows | `pageSize` |
-| `FormBuilder` / native `Form` | label + input rows | `fields.length` |
-| `KeyValueList` / `DescriptionList` | label/value pairs | `items.length` / child count |
-| native `Statistics` | metric blocks | child count |
-| native field inputs (`Select`, `Input`, `DateInput`, …) | one label + input row | — |
-| `Button` / `Tag` / `StatusTag` | small pill | — |
-| `BarChart` / `LineChart` / `Calendar` / `Tile` / `Card` / `Image` / … | block | chart/image height |
-| `Text` / `Heading` / `List` | text lines | child count |
-| anything else | text block | `lines` (default 3) |
+---
 
-Native components work because they are remote *string* types (`"Table"`,
-`"Select"`) — the element type is the name. hs-uix components carry explicit
-`displayName`s, so matching survives minified bundles.
+## `BulkActionRunner`
 
-Overrides, when the inference isn't what you want:
+A guided, batched workflow for **CRM bulk actions** (`crm-bulk-action` panels and modals, the `crm.bulkActions` extension point), composed from native `@hubspot/ui-extensions` primitives plus `DataTable` and `FormBuilder`.
+
+```
+Review ──► Configure (optional) ──► Run ──► Results
+Statistics +   renderConfig or      ProgressBar   Statistics + outcome
+preview table  FormBuilder fields   + Stop        table + Retry failed
+```
 
 ```jsx
-// Pick the shape yourself…
-<Skeleton loading={isLoading} variant="board" columns={4}>…</Skeleton>
+import { hubspot } from "@hubspot/ui-extensions";
+import { BulkActionRunner } from "hs-uix/experimental";
 
-// …or supply your own static blocks
-<Skeleton
-  loading={isLoading}
-  skeleton={
-    <Flex direction="column" gap="md">
-      <SkeletonBox height={48} />
-      <SkeletonText lines={4} />
-    </Flex>
-  }
->
-  <MyCustomPanel … />
-</Skeleton>
+hubspot.extend(({ context, actions }) => (
+  <BulkActionRunner
+    context={context}
+    actions={actions}
+    title="Assign owner"
+    description="Reassign the selected records to one owner."
+    fields={[{ name: "ownerId", label: "New owner", type: "select", options: OWNERS, required: true }]}
+    confirmMessage={(count, label) => `This changes the owner of ${count} ${label.plural}.`}
+    runBatch={(ids, { config }) =>
+      hubspot.serverless("assignOwner", { parameters: { ids, ownerId: config.ownerId } })
+    }
+    batchSize={25}
+    onClose={actions.closeOverlay}
+  />
+));
 ```
 
-`variant` replaces the inferred shape (`"table" | "board" | "list" | "form" |
-"keyvalue" | "stats" | "input" | "chip" | "block" | "text" | "box" |
-"circle"`); `rows` / `columns` / `lines` / `height` refine it. Multiple
-children each get their own skeleton, stacked in a column.
+### Selection detection (host quirk)
 
-### Static mode — the building blocks
+Inside `crm-bulk-action` features, HubSpot has been observed reporting `context.location === "crm.record.tab"` instead of `"crm.bulkActions"`. **`BulkActionRunner` never branches on `location`** — it reads `context.crm.objectIds` (and `context.crm.objectTypeId` / `context.crm.selection.total`). Pass `objectIds` / `objectTypeId` explicitly to override.
 
-Without children, `Skeleton` is the placeholder primitive itself, and the
-composite shapes work standalone too:
+### Helpers
 
-```jsx
-import {
-  Skeleton,
-  SkeletonText,
-  SkeletonBox,
-  SkeletonCircle,
-  SkeletonTable,
-} from "hs-uix/experimental";
+Also exported for custom flows and tests: `runBulkJob`, `resolveBulkSelection`, `normalizeOutcome`, `normalizeBatchResult`, `summarizeResults`, `mergeResults`, `chunkIds`, `getObjectTypeLabel`, `formatRecordCount`, `defaultBulkRecordLabel`, `BULK_STATUS`.
 
-{loading ? <SkeletonText lines={3} width="md" /> : <Text>{description}</Text>}
+---
 
-<Flex direction="row" gap="sm" align="center">
-  <SkeletonCircle size={32} />
-  <SkeletonText lines={2} width="sm" height={10} gap={6} />
-</Flex>
+## Low-level Skeleton SVG helpers
 
-<SkeletonTable rows={5} columns={4} />
-<Skeleton variant="board" columns={3} />   {/* composite variants work statically */}
-```
+- `makeSkeletonDataUri(options)` — returns `{ src, width, height }` for composing placeholders into custom SVGs.
+- `SKELETON_WIDTH_TOKENS` — `{ sm: 120, md: 240, lg: 360 }`.
 
-| Prop | Type | Default | Notes |
-| ---- | ---- | ------- | ----- |
-| `loading` | boolean | `false` | Wrapper mode: gate for `children`. |
-| `skeleton` | node | — | Wrapper mode: your own placeholder; skips inference. |
-| `variant` | shape | `"text"` | Static shape, or inference override in wrapper mode. |
-| `width` | px \| `"sm"`\|`"md"`\|`"lg"` | varies | Tokens = 120 / 240 / 360 (`SKELETON_WIDTH_TOKENS`). |
-| `height` | px | varies | Line height (text), block height (box), diameter (circle). |
-| `lines` / `rows` / `columns` | number | varies | Sizing for text / composite shapes. |
-| `lastLineWidth`, `gap`, `radius`, `columnGap`, `fill`, `alt` | — | — | Primitive styling (see JSDoc). |
-
-`makeSkeletonDataUri(opts)` returns `{ src, width, height }` for composing
-placeholders into larger SVGs.
+For `<Skeleton>`, `<SkeletonText>`, `<SkeletonBox>`, `<SkeletonCircle>`, and `<SkeletonTable>`, import from `hs-uix/common-components` or `hs-uix`.

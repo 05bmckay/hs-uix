@@ -26,7 +26,7 @@ import { CollectionToolbar } from "../common-components/CollectionToolbar.js";
 import { Icon } from "../common-components/Icon.js";
 import { buildActiveFilterChips, resetFilterValues } from "../utils/query.js";
 import { flushBuffer, partitionNewItems } from "./feedLiveBuffer.js";
-import { DEFAULT_FEED_TYPE_PRESETS, applyTypePreset } from "./feedTypePresets.js";
+import { DEFAULT_FEED_TYPE_PRESETS, applyTypePreset, hasValue } from "./feedTypePresets.js";
 
 const DEFAULT_LABELS = {
   search: "Search activity...",
@@ -70,8 +70,6 @@ const INITIAL_LIVE_STATE = {
   knownKeys: EMPTY_ITEMS,
   newKeys: EMPTY_ITEMS,
 };
-
-const hasValue = (value) => value != null && value !== false && value !== "";
 
 const keepWordsTogether = (value) =>
   typeof value === "string" ? value.replace(/\s+/g, "\u00A0") : value;
@@ -1199,7 +1197,7 @@ export const Feed = ({
           <Button
             onClick={shouldShowExternalLoadMore ? onLoadMore : () => setVisibleCount((count) => count + pageSize)}
             disabled={loadingMore}
-            variant="transparent"
+            variant="secondary"
             size="sm"
           >
             {loadingMore ? labels.loadingMore : labels.loadMore}

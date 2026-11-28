@@ -9,7 +9,7 @@
 // feedTypePresets.test.js rather than trusted.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const hasValue = (value) => value != null && value !== false && value !== "";
+export const hasValue = (value) => value != null && value !== false && value !== "";
 
 /**
  * Display defaults for HubSpot's standard activity types, keyed by the

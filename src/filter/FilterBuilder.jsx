@@ -22,6 +22,7 @@ import {
   Button,
   DateInput,
   Flex,
+  Icon,
   Input,
   MultiSelect,
   NumberInput,
@@ -44,7 +45,6 @@ import {
   removeFilter,
   updateFilter,
 } from "./filterTree.js";
-import { Icon } from "../common-components/Icon.js";
 
 const DEFAULT_LABELS = {
   addFilter: "Add filter",

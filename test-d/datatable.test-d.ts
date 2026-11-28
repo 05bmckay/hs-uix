@@ -26,7 +26,17 @@ expectAssignable<DataTableProps<Deal, number>>({
   selectable: true,
   selectedIds: [deal.id],
   onSelectionChange: (ids) => expectType<number[]>(ids),
+  density: "compact",
+  renderExpandedRow: (row) => {
+    expectType<Deal>(row);
+    return row.name;
+  },
+  expandOn: "both",
+  expandSingle: true,
+  expandedRowIds: [deal.id],
+  onExpandedRowsChange: (ids) => expectType<number[]>(ids),
 });
 
 expectType<ReactElement | null>(DataTable({ data: [deal], columns: [] }));
 expectError(DataTable<Deal, number>({ data: [deal], columns: [], selectedIds: ["42"] }));
+expectError(DataTable<Deal, number>({ data: [deal], columns: [], expandOn: "click" }));

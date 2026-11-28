@@ -12,8 +12,7 @@ import { AvatarStack } from "../common-components/AvatarStack.js";
 import { KeyValueList } from "../common-components/KeyValueList.js";
 import { Feed } from "../feed/Feed.jsx";
 import { Calendar } from "../calendar/Calendar.jsx";
-import { CrmDataTable, CrmKanban } from "../utils/crmSearchAdapters.js";
-import { CrmAssociationsDataTable } from "../utils/crmRecordAdapters.js";
+import { CrmAssociationsDataTable, CrmDataTable, CrmKanban } from "../crm/index.js";
 import { SAFE_ARRAY_PROPS, SAFE_DERIVE_PROPS } from "./catalogs.js";
 import { withSafeArrayProps } from "./withSafeArrayProps.js";
 

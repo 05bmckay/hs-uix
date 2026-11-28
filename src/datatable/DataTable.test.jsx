@@ -19,6 +19,7 @@ import {
 } from "@hubspot/ui-extensions";
 
 import { DataTable } from "./DataTable.jsx";
+import { editValidationError } from "./editValidation.js";
 
 const ROWS = [
   { id: 1, name: "Acme", amount: 100 },
@@ -356,5 +357,17 @@ describe("DataTable row expansion — column spans", () => {
     expect(headerCount).toBe(4);
     expect(renderer.find(TableBody).findAll(Button).filter((b) => b.text?.includes("Open"))).toHaveLength(0);
     expect(spanOf(bodyRows(renderer)[1])).toBe(headerCount);
+  });
+});
+
+describe("editValidationError", () => {
+  it("treats true / undefined / null as valid, returns string messages, and falls back otherwise", () => {
+    expect(editValidationError(true)).toBeNull();
+    expect(editValidationError(undefined)).toBeNull();
+    expect(editValidationError(null)).toBeNull();
+    expect(editValidationError("Too long")).toBe("Too long");
+    expect(editValidationError(false)).toBe("Invalid value");
+    expect(editValidationError(0)).toBe("Invalid value");
+    expect(editValidationError({})).toBe("Invalid value");
   });
 });

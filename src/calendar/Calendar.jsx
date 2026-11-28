@@ -9,6 +9,7 @@ import {
   EmptyState,
   Flex,
   Heading,
+  Icon,
   Image,
   Inline,
   Link,
@@ -29,7 +30,6 @@ import {
   Text,
 } from "@hubspot/ui-extensions";
 import { CollectionToolbar } from "../common-components/CollectionToolbar.js";
-import { Icon } from "../common-components/Icon.js";
 import {
   getEmptyFilterValues,
   resetFilterValues,
@@ -265,7 +265,7 @@ const truncateMonthLabel = (value, max) => {
 // width instead let the table COMPRESS columns unequally: an empty day (whose
 // only content is the scalable spacer image) lost width to days whose StatusTags
 // resisted via their min-content, smushing the empty column to nothing.
-const MONTH_COL_WIDTH = 160;
+const MONTH_COL_WIDTH = 136;
 
 // Time-grid (week/day) day-column widths. Day columns need EQUAL fixed NUMERIC
 // widths — width="max" makes a single column greedy (it grabs all slack),
@@ -524,10 +524,10 @@ const Toolbar = ({
         <Button size="xs" variant="secondary" onClick={onToday}>
           {labels.today}
         </Button>
-        <Button size="xs" variant="transparent" onClick={onPrev}>
+        <Button size="xs" variant="secondary" onClick={onPrev}>
           <Icon name="left" />
         </Button>
-        <Button size="xs" variant="transparent" onClick={onNext}>
+        <Button size="xs" variant="secondary" onClick={onNext}>
           <Icon name="right" />
         </Button>
         {viewOptions.length > 1 ? (
@@ -629,11 +629,6 @@ const DayChipStack = ({ day, events, maxEventsPerDay, chipProps, labels, idScope
             >
               <ModalBody>
                 <Flex direction="column" gap="sm">
-                  <Flex direction="row" justify="center" align="center" gap="xs">
-                    <Text format={{ fontWeight: "bold" }}>{String(events.length)}</Text>
-                    <Text format={{ fontWeight: "demibold" }}>{labels.onThisDate}</Text>
-                  </Flex>
-                  <Divider />
                   {events.map((event, i) => (
                     <React.Fragment key={event.key}>
                       <DayListItem event={event} day={day} idScope={idScope} {...chipProps} />

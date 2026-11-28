@@ -12,7 +12,20 @@ import {
   SafeCrmKanban,
   SafeFormBuilder,
 } from "./safeComponents.js";
+import { withSafeArrayProps } from "./withSafeArrayProps.js";
 import { resetSafeWarnings } from "./warnings.js";
+import {
+  NATIVE_ICON_NAMES,
+  ICON_NAME_ALIASES,
+  EMPTY_STATE_IMAGES,
+  EMPTY_STATE_IMAGE_ALIASES,
+  ILLUSTRATION_NAMES,
+  ILLUSTRATION_NAME_ALIASES,
+  TREND_DIRECTIONS,
+  TREND_DIRECTION_ALIASES,
+  SAFE_ARRAY_PROPS,
+  SAFE_DERIVE_PROPS,
+} from "./index.js";
 
 beforeEach(() => {
   resetSafeWarnings();
@@ -172,5 +185,119 @@ describe("pre-wrapped components", () => {
     const ref = { current: null };
     const el = SafeFormBuilder.render({ fields: [] }, ref);
     expect(el.ref).toBe(ref);
+  });
+});
+
+describe("withSafeArrayProps", () => {
+  const Probe = (props) => props;
+  const renderSafe = (Safe, props, ref = null) => Safe.render(props ?? {}, ref);
+
+  it("returns undefined for a missing component", () => {
+    expect(withSafeArrayProps(undefined, "Nope", ["items"])).toBeUndefined();
+  });
+
+  it("passes real arrays through by reference and keeps other props", () => {
+    const Safe = withSafeArrayProps(Probe, "Probe", ["items"]);
+    const items = [1, 2];
+    const el = renderSafe(Safe, { items, title: "t" });
+    expect(el.type).toBe(Probe);
+    expect(el.props.items).toBe(items);
+    expect(el.props.title).toBe("t");
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("coerces null/undefined to [] silently", () => {
+    const Safe = withSafeArrayProps(Probe, "Probe", ["items", "fields"]);
+    const el = renderSafe(Safe, { items: null });
+    expect(el.props.items).toEqual([]);
+    expect(el.props.fields).toEqual([]);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("coerces non-arrays to [] with a one-time warning", () => {
+    const Safe = withSafeArrayProps(Probe, "Probe", ["items"]);
+    expect(renderSafe(Safe, { items: "oops" }).props.items).toEqual([]);
+    expect(renderSafe(Safe, { items: 42 }).props.items).toEqual([]);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining("Probe.items must be an array")
+    );
+  });
+
+  it("derive props: null/undefined pass through, non-arrays are dropped with a warning", () => {
+    const Safe = withSafeArrayProps(Probe, "Probe", [], ["columns"]);
+    expect("columns" in renderSafe(Safe, { title: "t" }).props).toBe(false);
+    expect(renderSafe(Safe, { columns: null }).props.columns).toBe(null);
+
+    const cols = [{ field: "a" }];
+    expect(renderSafe(Safe, { columns: cols }).props.columns).toBe(cols);
+
+    const dropped = renderSafe(Safe, { columns: "garbage" });
+    expect("columns" in dropped.props).toBe(false);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining("derives it automatically")
+    );
+  });
+
+  it("forwards refs, tolerates missing props, and sets displayName", () => {
+    const Safe = withSafeArrayProps(Probe, "Probe", ["items"]);
+    const ref = { current: null };
+    expect(Safe.displayName).toBe("SafeProbe");
+    expect(renderSafe(Safe, { items: [] }, ref).ref).toBe(ref);
+    expect(renderSafe(Safe, undefined).props.items).toEqual([]);
+  });
+});
+
+describe("catalogs", () => {
+  it("ships the full native icon whitelist and non-shadowing aliases", () => {
+    expect(NATIVE_ICON_NAMES.size).toBe(190);
+    expect(NATIVE_ICON_NAMES.has("xCircle")).toBe(true);
+    expect(NATIVE_ICON_NAMES.has("not-an-icon")).toBe(false);
+    for (const [alias, target] of Object.entries(ICON_NAME_ALIASES)) {
+      expect(NATIVE_ICON_NAMES.has(target), `${alias} → ${target}`).toBe(true);
+      expect(NATIVE_ICON_NAMES.has(alias), `alias ${alias} shadows a real name`).toBe(false);
+    }
+  });
+
+  it("ships valid empty-state, illustration, and trend catalogs & aliases", () => {
+    expect(EMPTY_STATE_IMAGES.has("components")).toBe(true);
+    for (const [alias, target] of Object.entries(EMPTY_STATE_IMAGE_ALIASES)) {
+      expect(EMPTY_STATE_IMAGES.has(target), `${alias} → ${target}`).toBe(true);
+      expect(EMPTY_STATE_IMAGES.has(alias), `alias ${alias} shadows a real name`).toBe(false);
+    }
+
+    expect(ILLUSTRATION_NAMES.size).toBe(39);
+    expect(ILLUSTRATION_NAMES.has("emptyStateCharts")).toBe(true);
+    expect(ILLUSTRATION_NAMES.has("components")).toBe(false);
+    for (const [alias, target] of Object.entries(ILLUSTRATION_NAME_ALIASES)) {
+      expect(ILLUSTRATION_NAMES.has(target), `${alias} → ${target}`).toBe(true);
+      expect(ILLUSTRATION_NAMES.has(alias), `alias ${alias} shadows a real name`).toBe(false);
+    }
+
+    expect([...TREND_DIRECTIONS].sort()).toEqual(["decrease", "increase"]);
+    for (const [alias, target] of Object.entries(TREND_DIRECTION_ALIASES)) {
+      expect(TREND_DIRECTIONS.has(target), `${alias} → ${target}`).toBe(true);
+      expect(TREND_DIRECTIONS.has(alias), `alias ${alias} shadows a real value`).toBe(false);
+    }
+  });
+
+  it("lists required array props and keeps derive props disjoint", () => {
+    expect(Object.keys(SAFE_ARRAY_PROPS).length).toBe(12);
+    for (const [name, props] of Object.entries(SAFE_ARRAY_PROPS)) {
+      expect(Array.isArray(props), name).toBe(true);
+      expect(props.length, name).toBeGreaterThan(0);
+    }
+    expect(SAFE_ARRAY_PROPS.StepIndicator).toEqual(["stepNames"]);
+    expect(SAFE_DERIVE_PROPS).toEqual({
+      CrmDataTable: ["columns"],
+      CrmAssociationsDataTable: ["columns"],
+      CrmKanban: ["stages"],
+    });
+    for (const [name, props] of Object.entries(SAFE_DERIVE_PROPS)) {
+      for (const p of props) {
+        expect((SAFE_ARRAY_PROPS[name] ?? []).includes(p), `${name}.${p}`).toBe(false);
+      }
+    }
   });
 });
