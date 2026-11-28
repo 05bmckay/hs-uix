@@ -231,10 +231,18 @@ describe("fieldsFromHubSpotProperties — type mapping", () => {
     expect(field.options).toHaveLength(2);
   });
 
-  it("maps textarea → textarea and phonenumber → text", () => {
-    const fields = fieldsFromHubSpotProperties([textareaProperty, phoneProperty]);
+  it("maps textarea → textarea, phonenumber → text, and file → file", () => {
+    const fileProperty = {
+      name: "signed_agreement",
+      label: "Signed Agreement",
+      type: "string",
+      fieldType: "file",
+      options: [],
+    };
+    const fields = fieldsFromHubSpotProperties([textareaProperty, phoneProperty, fileProperty]);
     expect(fields[0].type).toBe("textarea");
     expect(fields[1].type).toBe("text");
+    expect(fields[2].type).toBe("file");
   });
 
   it("falls back to storage type for unknown fieldTypes", () => {

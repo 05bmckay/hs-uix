@@ -1,22 +1,16 @@
 // ════════════════════════════════════════════════════════════════════════════
-// SafePopover — a popover-first overlay with a native Modal fallback.
+// SafePopover — a compatibility overlay backed by HubSpot's native Modal.
 //
-// The experimental Popover renders its children flush with no internal
-// padding, which looks cramped next to the documented overlays (Modal/Panel)
-// that ship with their own spacing. SafePopover wraps Popover children in a
-// compact <Tile> so callers don't have to remember the workaround.
-//
-// Popover was removed from @hubspot/ui-extensions/experimental in SDK 0.15.1.
-// Importing the experimental module as a namespace keeps this file loadable in
-// both SDK generations. When Popover is unavailable, the same overlay content
-// is rendered in a stable Modal instead.
+// Older SDK packages exported an experimental Popover even after the current
+// HubSpot renderer stopped accepting that component. Export detection is
+// therefore not a reliable capability check: a locally installed 0.14.x SDK
+// can produce an "Unsupported component: Popover" runtime failure. HubSpot's
+// supported Button overlay contract is Modal or Panel, so this wrapper always
+// emits a Modal while preserving the existing SafePopover API.
 // ════════════════════════════════════════════════════════════════════════════
 
 import React from "react";
-import { Modal, ModalBody, Tile } from "@hubspot/ui-extensions";
-import * as Experimental from "@hubspot/ui-extensions/experimental";
-
-const Popover = Experimental.Popover;
+import { Modal, ModalBody } from "@hubspot/ui-extensions";
 
 export const SafePopover = (props) => {
   const {
@@ -29,14 +23,6 @@ export const SafePopover = (props) => {
     arrowSize,
     ...sharedProps
   } = props || {};
-
-  if (Popover) {
-    return React.createElement(
-      Popover,
-      { ...sharedProps, placement, variant, showCloseButton, arrowSize },
-      React.createElement(Tile, { compact: true }, children)
-    );
-  }
 
   const {
     id,

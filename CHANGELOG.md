@@ -1,5 +1,62 @@
 # Changelog
 
+## 2.4.0 — 2026-11-28
+
+- **HubSpot `@hubspot/ui-extensions` 1.2.0 compatibility:** Updated the SDK
+  target and test harness to `@hubspot/ui-extensions@1.2.0` while preserving
+  `>=0.14.0` peer compatibility via runtime fallbacks, and marked new SDK
+  subpaths (`@hubspot/ui-extensions/pages`, `@hubspot/ui-extensions/pages/home`,
+  `@hubspot/ui-extensions/experimental/api-client`) as external in builds.
+- **FormBuilder `file` and `fileViewer` fields:** Added native `FileUpload`
+  (`type: "file"`, supporting `fileLimit`, `attachToRecord`,
+  `allowedFileExtensions`, `onRemoveFile`, validation, and read-only
+  `FileViewer`/file-name fallback) and display-only `FileViewer`
+  (`type: "fileViewer"`, supporting `source`, `fileIds`, `displayMode`,
+  `autoRefresh`, `pageSize`). `fieldsFromHubSpotProperties` now maps HubSpot
+  `file` properties to `type: "file"`, and `number` fields forward `textAlign`.
+- **1.2.0 CRM record & association adapters:** Upgraded
+  `useRecordSearchDataSource` / `useRecordSearchOptions` (aliased as
+  `useCrmSearchDataSource` / `useCrmSearchOptions`) to use stable
+  `useRecordSearch` with unified format normalization
+  (`buildRecordSearchConfig`, `normalizeUnifiedFormat`) and `refetch`. Added
+  `"ticket"` / `"tickets"` (`"0-5"`) to `resolveCrmObjectType`. Added
+  `CrmAssociationsDataTable`, `useRecordPropertiesDataSource`,
+  `useCurrentRecordPropertiesDataSource`, `useRecordAssociationsDataSource`,
+  `useCurrentRecordAssociationsDataSource`, and
+  `normalizeCrmAssociationRecord` / `normalizeCrmAssociationRows`.
+- **Safe wrappers:** Added `SafeIllustration`, `ILLUSTRATION_NAMES` (all 39
+  native 1.2.0 names), `ILLUSTRATION_NAME_ALIASES`, and
+  `SafeCrmAssociationsDataTable`.
+- **DataTable density:** Added a `density` prop with `"default"`,
+  `"condensed"`, and `"compact"` options, forwarded directly to HubSpot's
+  native `Table` component.
+- **Wizard native `SideNav`:** Vertical `Wizard` navigation now uses HubSpot's
+  native `SideNav` and `SideNavItem` by default (`navVariant="sideNav"`,
+  `sideNavProps`), falling back to the legacy Link list on older SDKs or with
+  `navVariant="list"`.
+- **Feed tabs & Skeleton inference:** Forwarded `tabFill` to native `Tabs` and
+  `tooltipPlacement` to `Tab`, and extended `Skeleton` layout inference to cover
+  1.2.0 components (`FileUpload`, `FileViewer`, `SideNav`, `PieChart`,
+  `ScoreCircle`, `Tabs`, CRM components, and `CrmAssociationsDataTable`).
+- **1.2.0 prop fixes:**
+  - `DataTable`: replaced `CurrencyInput`'s invalid `currencyCode` prop with
+    `currency` (while still accepting legacy `currencyCode` via `editProps`),
+    removed unsupported `onInput` from numeric editors (`NumberInput`,
+    `CurrencyInput`, `StepperInput`), and removed invalid `inline` from header
+    `<Link>`.
+  - `FormBuilder`: replaced removed `Toggle` `readonly` with `readOnly`,
+    migrated `Checkbox` and `ToggleGroup` from removed `variant` to `size`
+    (preserving legacy `"small"`/`"medium"` aliases), normalized
+    `ToggleGroupOption.readonly` to `readOnly`, added required `label` to inline
+    `LoadingSpinner`, and removed invalid `inline` from dependent-field
+    `<Link>`.
+  - `Kanban`: added required `label` to `LoadingSpinner` instances and removed
+    invalid `tooltip` from collapse/expand `<Button>` controls.
+- **Calendar overlay compatibility:** Calendar's legacy `"popover"` overlay
+  mode and `SafePopover` now always emit a supported native Modal. This avoids
+  `Unsupported component: Popover` when an older SDK package exports Popover
+  but the current HubSpot renderer rejects it.
+
 ## 2.3.3 — 2026-07-31
 
 - **Popover compatibility:** `SafePopover` and Calendar's default event/day

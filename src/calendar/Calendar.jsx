@@ -356,9 +356,9 @@ const EventDetail = ({ event, labels, reschedule, idSuffix = "" }) => {
   );
 };
 
-// Build the overlay node for a given mode. SafePopover adds the compact Tile
-// required by the experimental overlay and falls back to a native Modal when
-// the installed HubSpot SDK no longer exports Popover.
+// Build the overlay node for a given mode. SafePopover preserves the legacy
+// "popover" option while emitting a supported native Modal. Older SDKs still
+// export Popover even though current HubSpot renderers reject it.
 // `reschedule` (when rescheduleOptions is set) flows into the default
 // EventDetail body; a custom renderEventDetail REPLACES the whole body,
 // reschedule section included.
@@ -384,11 +384,8 @@ const buildOverlay = (event, mode, renderEventDetail, labels, idSuffix = "", res
       </Panel>
     );
   }
-  // Default: popover-first SafePopover. The "longform" variant is the widest one, so
-  // an event title (e.g. "Umbrella West – Expansion") gets enough room to sit on
-  // one line instead of wrapping early in the narrow default variant. Despite the
-  // SDK doc claiming the renderer auto-wraps children in a Tile, in practice the
-  // content renders badly without one. SafePopover supplies that wrapper.
+  // Default: the legacy "popover" mode routes through SafePopover, which now
+  // uses a stable Modal because Popover is not accepted by current renderers.
   return (
     <SafePopover
       id={id}

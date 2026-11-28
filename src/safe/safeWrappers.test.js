@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Icon, EmptyState, StatisticsTrend, Tile, Select } from "@hubspot/ui-extensions";
-import * as Experimental from "@hubspot/ui-extensions/experimental";
+import { Icon, Illustration, EmptyState, StatisticsTrend, Modal, ModalBody, Select } from "@hubspot/ui-extensions";
 import { SafeIcon } from "./SafeIcon.js";
+import { SafeIllustration } from "./SafeIllustration.js";
 import { SafeEmptyState } from "./SafeEmptyState.js";
 import { SafeStatisticsTrend } from "./SafeStatisticsTrend.js";
 import { SafePopover } from "./SafePopover.js";
@@ -9,6 +9,7 @@ import {
   SafeSelect,
   SafeDataTable,
   SafeCrmDataTable,
+  SafeCrmAssociationsDataTable,
   SafeCrmKanban,
   SafeFormBuilder,
 } from "./safeComponents.js";
@@ -59,6 +60,30 @@ describe("SafeIcon", () => {
   });
 });
 
+describe("SafeIllustration", () => {
+  it("passes valid names straight through and defaults missing alt to empty string", () => {
+    const el = SafeIllustration({ name: "deals", width: 120 });
+    expect(el.type).toBe(Illustration);
+    expect(el.props).toEqual({ name: "deals", alt: "", width: 120 });
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("repairs EmptyState-only names and aliases with a one-time warning", () => {
+    const el = SafeIllustration({ name: "building", alt: "Office" });
+    expect(el.props.name).toBe("companies");
+    expect(el.props.alt).toBe("Office");
+    SafeIllustration({ name: "building", alt: "Office" });
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to emptyStateCharts for unknown names", () => {
+    const el = SafeIllustration({ name: "totally-unknown" });
+    expect(el.props.name).toBe("emptyStateCharts");
+    expect(el.props.alt).toBe("");
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("SafeEmptyState", () => {
   it("passes valid and missing imageName through", () => {
     expect(SafeEmptyState({ imageName: "deals" }).props.imageName).toBe("deals");
@@ -100,14 +125,13 @@ describe("SafeStatisticsTrend", () => {
 });
 
 describe("SafePopover", () => {
-  it("wraps children in a compact Tile inside the experimental Popover", () => {
-    const el = SafePopover({ placement: "bottom", children: "content" });
-    expect(el.type).toBe(Experimental.Popover);
-    expect(el.props.placement).toBe("bottom");
-    const tile = el.props.children;
-    expect(tile.type).toBe(Tile);
-    expect(tile.props.compact).toBe(true);
-    expect(tile.props.children).toBe("content");
+  it("uses a supported Modal overlay and drops Popover-only props", () => {
+    const el = SafePopover({ placement: "bottom", variant: "longform", children: "content" });
+    expect(el.type).toBe(Modal);
+    expect(el.props.placement).toBeUndefined();
+    expect(el.props.variant).toBeUndefined();
+    expect(el.props.children.type).toBe(ModalBody);
+    expect(el.props.children.props.children).toBe("content");
   });
 });
 
@@ -136,6 +160,16 @@ describe("pre-wrapped components", () => {
     expect(console.warn).not.toHaveBeenCalled();
 
     const repaired = SafeCrmDataTable.render({ objectType: "deal", columns: "oops" }, null);
+    expect("columns" in repaired.props).toBe(false);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("SafeCrmAssociationsDataTable leaves omitted columns alone and drops invalid non-arrays", () => {
+    const el = SafeCrmAssociationsDataTable.render({ toObjectType: "deals" }, null);
+    expect("columns" in el.props).toBe(false);
+    expect(console.warn).not.toHaveBeenCalled();
+
+    const repaired = SafeCrmAssociationsDataTable.render({ toObjectType: "deals", columns: "bad" }, null);
     expect("columns" in repaired.props).toBe(false);
     expect(console.warn).toHaveBeenCalledTimes(1);
   });

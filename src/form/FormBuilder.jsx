@@ -8,6 +8,7 @@ import React, {
   forwardRef,
 } from "react";
 
+import * as HubSpot from "@hubspot/ui-extensions";
 import {
   Accordion,
   Form,
@@ -95,6 +96,29 @@ import { isFormDirty, getDirtyFields } from "./formDirty.js";
 const getRepeaterErrorKey = (fieldName, rowIdx, subFieldName) =>
   `${fieldName}[${rowIdx}].${subFieldName}`;
 
+// HubSpot UI Extensions 1.x replaced Checkbox/ToggleGroup `variant` ("small"/"sm")
+// with `size` ("sm" | "small" | "md" | "medium") and ToggleGroupOption `readonly`
+// with camelCase `readOnly`. Normalize legacy spellings so callers stay compatible.
+const resolveToggleSize = (field) => {
+  if (field.size != null) return field.size;
+  if (
+    field.variant === "small" ||
+    field.variant === "sm" ||
+    field.variant === "medium" ||
+    field.variant === "md"
+  ) {
+    return field.variant;
+  }
+  return undefined;
+};
+
+const normalizeToggleGroupOptions = (options) =>
+  (options || []).map((opt) => {
+    if (!opt || !Object.prototype.hasOwnProperty.call(opt, "readonly")) return opt;
+    const { readonly, ...rest } = opt;
+    return { ...rest, readOnly: opt.readOnly ?? readonly };
+  });
+
 
 // Field-level loading treatment: pair the (disabled) input with an inline
 // LoadingSpinner so async-sourced options (CRM search selects, lazily loaded
@@ -105,7 +129,7 @@ const withFieldLoadingSpinner = (element, loading) => {
   return (
     <Flex direction="row" gap="xs" align="end">
       <Box flex={1}>{element}</Box>
-      <LoadingSpinner size="xs" layout="inline" />
+      <LoadingSpinner size="xs" layout="inline" label="Loading" />
     </Flex>
   );
 };
@@ -131,7 +155,8 @@ const fieldSetHasErrors = (errors, fields) => {
 
 /**
  * Maps CRM property values to form initial values.
- * `properties` is the flat { propertyName: value } object from useCrmProperties.
+ * `properties` is the flat { propertyName: value } object from
+ * `useRecordPropertiesCurrent`, `useRecordProperties`, or legacy `useCrmProperties`.
  *
  * Without mapping (direct pass-through — field names match CRM property names):
  *   const initialValues = useFormPrefill(properties);
@@ -336,12 +361,14 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
       "transformIn", "transformOut", "onFieldChange", "onInput", "onBlur",
       "options", "variant", "inline", "render", "fields", "items", "showItemLabel",
       "columns", "repeaterProps", "size", "labelDisplay", "textChecked", "textUnchecked",
-      "rows", "cols", "resize", "stepSize", "precision", "formatStyle",
+      "rows", "cols", "resize", "stepSize", "precision", "formatStyle", "textAlign",
       "minValueReachedTooltip", "maxValueReachedTooltip", "currency",
       "format", "timezone", "clearButtonLabel", "todayButtonLabel",
       "minValidationMessage", "maxValidationMessage", "interval",
       "properties", "direction", "objectId", "objectTypeId", "associationLabels",
       "filters", "sort",
+      "fileLimit", "attachToRecord", "allowedFileExtensions", "onRemoveFile",
+      "source", "fileIds", "displayMode", "autoRefresh", "pageSize",
     ]);
     const FIELD_SUGGESTIONS = {
       fullWidth: 'Use width: "full" or colSpan instead',
@@ -387,7 +414,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
       : initialValues;
     const vals = {};
     for (const field of fields) {
-      if (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList") continue;
+      if (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList" || field.type === "fileViewer") continue;
 
       // fieldGroup: initialize all generated sub-fields
       if (field.type === "fieldGroup" && field.items && field.fields) {
@@ -1269,7 +1296,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
       const rawValues = {};
       for (const key of Object.keys(formValues)) {
         const f = fieldByName.get(key);
-        if (f && (f.type === "display" || f.type === "slot" || f.type === "crmPropertyList" || f.type === "crmAssociationPropertyList" || f.type === "fieldGroup")) continue;
+        if (f && (f.type === "display" || f.type === "slot" || f.type === "crmPropertyList" || f.type === "crmAssociationPropertyList" || f.type === "fileViewer" || f.type === "fieldGroup")) continue;
         rawValues[key] = f && f.transformOut ? f.transformOut(formValues[key]) : formValues[key];
       }
       // Also apply transformOut for fieldGroup sub-fields
@@ -1547,7 +1574,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
                           checked={!!sfValue}
                           size={sf.size || "md"}
                           labelDisplay={sf.labelDisplay || "top"}
-                          readonly={sfReadOnly}
+                          readOnly={sfReadOnly}
                           disabled={sfDisabled}
                           onChange={sfOnChange}
                           {...(sf.fieldProps || {})}
@@ -1609,6 +1636,29 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
           {...(field.sort ? { sort: field.sort } : {})}
           {...(field.fieldProps || {})}
         />
+      );
+    }
+
+    if (field.type === "fileViewer") {
+      const FileViewerComp = HubSpot.FileViewer;
+      if (!FileViewerComp) return null;
+      const viewer = (
+        <FileViewerComp
+          source={field.source}
+          fileIds={field.fileIds}
+          displayMode={field.displayMode}
+          autoRefresh={field.autoRefresh}
+          pageSize={field.pageSize}
+          {...(field.fieldProps || {})}
+        />
+      );
+      if (!field.label && !field.description) return viewer;
+      return (
+        <Flex direction="column" gap="xs">
+          {field.label && <Text format={{ fontWeight: "demibold" }}>{field.label}</Text>}
+          {field.description && <Text variant="microcopy">{field.description}</Text>}
+          {viewer}
+        </Flex>
       );
     }
 
@@ -1692,6 +1742,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             max={field.max}
             precision={field.precision}
             formatStyle={field.formatStyle}
+            textAlign={field.textAlign}
             onChange={fieldOnChange}
             onBlur={(v) => handleFieldBlur(field.name, v)}
           />
@@ -1844,7 +1895,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             labelDisplay={field.labelDisplay || "top"}
             textChecked={field.textChecked}
             textUnchecked={field.textUnchecked}
-            readonly={isReadOnly}
+            readOnly={isReadOnly}
             disabled={isDisabled}
             onChange={fieldOnChange}
             {...(field.fieldProps || {})}
@@ -1860,7 +1911,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             readOnly={isReadOnly}
             disabled={isDisabled}
             inline={field.inline}
-            variant={field.variant}
+            size={resolveToggleSize(field)}
             onChange={fieldOnChange}
             {...(field.fieldProps || {})}
           >
@@ -1874,9 +1925,9 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             {...commonProps}
             toggleType="checkboxList"
             value={fieldValue || []}
-            options={options}
+            options={normalizeToggleGroupOptions(options)}
             inline={field.inline}
-            variant={field.variant}
+            size={resolveToggleSize(field)}
             onChange={fieldOnChange}
           />
         );
@@ -1887,12 +1938,60 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             {...commonProps}
             toggleType="radioButtonList"
             value={fieldValue}
-            options={options}
+            options={normalizeToggleGroupOptions(options)}
             inline={field.inline}
-            variant={field.variant}
+            size={resolveToggleSize(field)}
             onChange={fieldOnChange}
           />
         );
+
+      case "file": {
+        const FileUploadComp = HubSpot.FileUpload;
+        const FileViewerComp = HubSpot.FileViewer;
+        const uploadedFiles = Array.isArray(fieldValue) ? fieldValue : [];
+        const fileIds = uploadedFiles
+          .map((file) => (file && typeof file === "object" ? file.id : file))
+          .filter((id) => typeof id === "number");
+        return (
+          <Flex direction="column" gap="xs">
+            {field.label && (
+              <Text format={{ fontWeight: "demibold" }}>
+                {field.label}{isRequired ? " *" : ""}
+              </Text>
+            )}
+            {field.description && (
+              <Text variant="microcopy">{field.description}</Text>
+            )}
+            {isReadOnly || isDisabled ? (
+              FileViewerComp && fileIds.length > 0 ? (
+                <FileViewerComp
+                  fileIds={fileIds}
+                  displayMode={field.displayMode || "list"}
+                  {...(field.fieldProps || {})}
+                />
+              ) : (
+                <Text variant="microcopy">
+                  {uploadedFiles.length > 0
+                    ? uploadedFiles.map((f) => (typeof f === "object" && f?.name ? f.name : String(f))).join(", ")
+                    : "No files uploaded"}
+                </Text>
+              )
+            ) : FileUploadComp ? (
+              <FileUploadComp
+                fileLimit={field.fileLimit}
+                attachToRecord={field.attachToRecord}
+                allowedFileExtensions={field.allowedFileExtensions}
+                onChange={(files) => fieldOnChange(Array.isArray(files) ? files : [])}
+                onRemoveFile={field.onRemoveFile}
+                {...(field.fieldProps || {})}
+              />
+            ) : null}
+            {hasError && !renderFieldError && (
+              <Text variant="microcopy">{fieldError}</Text>
+            )}
+          </Flex>
+        );
+      }
 
       case "repeater": {
         const rows = Array.isArray(fieldValue) ? fieldValue : [];
@@ -2123,7 +2222,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
     if (field.width === "full" && columns > 1) return columns;
     // Display and CRM fields default to full width — they render non-standard
     // content that doesn't fit a grid cell
-    if (columns > 1 && (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList")) return columns;
+    if (columns > 1 && (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList" || field.type === "fileViewer")) return columns;
     return 1;
   };
 
@@ -2159,7 +2258,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             <Text format={{ fontWeight: "demibold" }}>
               {groupLabel}{" "}
               {tooltipMessage && (
-                <Link inline={true} variant="dark" overlay={<Tooltip>{tooltipMessage}</Tooltip>}>
+                <Link variant="dark" overlay={<Tooltip>{tooltipMessage}</Tooltip>}>
                   <Icon name="info" />
                 </Link>
               )}
@@ -2190,7 +2289,7 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
       if (field.colSpan === "full") return cols;
       if (field.colSpan != null) return Math.min(field.colSpan, cols);
       if (field.width === "full" && cols > 1) return cols;
-      if (cols > 1 && (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList")) return cols;
+      if (cols > 1 && (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList" || field.type === "fileViewer")) return cols;
       return 1;
     };
 

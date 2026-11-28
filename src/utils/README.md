@@ -17,7 +17,8 @@ Pure helper functions for formatting, mapping, guards, and lightweight data tran
 - `tagVariants.js` — map free-form status strings to semantic tag variants, plus sort comparators keyed by variant
 - `viewAdapters.js` — shape transforms between DataTable columns and Kanban cardFields (power a single "same data, different view" toggle)
 - `query.js` — shared collection query helpers: empty filter values, filter reset, active-filter chips, filtering, and search
-- `crmSearchAdapters.js` — CRM-bound data components (`CrmDataTable`, `CrmKanban`) plus the lower-level CRM search hooks and config builders behind them
+- `crmSearchAdapters.js` — CRM-bound data components (`CrmDataTable`, `CrmKanban`) plus `useRecordSearch` / `useCrmSearch` hooks and config builders behind them
+- `crmRecordAdapters.js` — `CrmAssociationsDataTable` plus adapters for HubSpot 1.2.0's `useRecordProperties`, `useRecordPropertiesCurrent`, `useRecordAssociations`, and `useRecordAssociationsCurrent` hooks
 - `applyPatches.js` — RFC 6902 JSON Patch applier (add/replace/remove/move/copy) with structural sharing, built for streaming-UI flows
 
 ## Purpose
@@ -61,10 +62,18 @@ import {
   // crmSearchAdapters
   CrmDataTable,
   CrmKanban,
+  useRecordSearchDataSource,
+  useRecordSearchOptions,
   useCrmSearchDataSource,
   useCrmSearchOptions,
   makeCrmSearchSelectField,
   makeCrmSearchMultiSelectField,
+  // crmRecordAdapters
+  CrmAssociationsDataTable,
+  useRecordPropertiesDataSource,
+  useCurrentRecordPropertiesDataSource,
+  useRecordAssociationsDataSource,
+  useCurrentRecordAssociationsDataSource,
 } from "hs-uix/utils";
 ```
 
@@ -483,7 +492,7 @@ import { CrmKanban } from "hs-uix/utils";
 
 | Prop | Type | Default | Description |
 | ---- | ---- | ------- | ----------- |
-| `objectType` | string | — | CRM object to query (`"contact"`, `"company"`, `"deal"`, or any object type id/name). |
+| `objectType` | string | — | CRM object to query (`"contact"`, `"company"`, `"deal"`, `"ticket"`, or any object type id/name). |
 | `properties` | `string[]` | — | CRM properties to fetch. |
 | `pageLength` | number | `100` | Batch size fetched per query. |
 | `serverSide` | boolean | `false` | Force search/filter/sort to refetch from CRM instead of waiting until the first batch is capped. Table/board pagination stays client-side over loaded rows, and loads the next CRM cursor batch as needed. |
@@ -500,13 +509,51 @@ import { CrmKanban } from "hs-uix/utils";
 
 If you need to drive a custom view, the hooks and helpers are exported directly:
 
-- `useCrmSearchDataSource(params, options)` — the hook both components use; returns `{ data, loading, error, totalCount, pagination, hasMore, ... }` for a CRM search.
-- `useCrmSearchOptions(params, options)` — CRM search shaped into `{ label, value }` options for a `Select`.
-- `buildCrmSearchConfig(params, options)` — build the CRM search request config (appends a stable `hs_object_id` sort tiebreaker so cursor paging is deterministic).
+- `useRecordSearchDataSource(params, options)` (also exported as `useCrmSearchDataSource`) — uses HubSpot's stable `useRecordSearch` on `@hubspot/ui-extensions >= 1.0` (falling back to `useCrmSearch` on older SDKs); returns `{ data, loading, error, totalCount, pagination, hasMore, refetch, ... }`.
+- `useRecordSearchOptions(params, options)` (also exported as `useCrmSearchOptions`) — CRM search shaped into `{ label, value }` options for a `Select`.
+- `buildRecordSearchConfig(params, options)` / `buildCrmSearchConfig(params, options)` — build the search request config (unified `format` + `pageSize` for `useRecordSearch`, legacy shape for `useCrmSearch`, both with a deterministic `hs_object_id` sort tiebreaker).
+- `normalizeUnifiedFormat(format)` — converts legacy `{ propertiesToFormat, formattingOptions }` or flat 1.2.0 `UnifiedFormattingOptions` into the unified format shape.
 - `normalizeCrmSearchRecord` / `normalizeCrmSearchRows` — flatten raw CRM responses into plain rows.
 - `crmSearchResultToOption` — map a single CRM record into an option.
 - `makeCrmSearchSelectField` / `makeCrmSearchMultiSelectField` — build FormBuilder field configs backed by CRM search.
-- `resolveCrmObjectType` — normalize object-type aliases (`"contact"` ↔ `"contacts"`, etc.).
+- `resolveCrmObjectType` — normalize object-type aliases (`"contact"` → `"0-1"`, `"company"` → `"0-2"`, `"deal"` → `"0-3"`, `"ticket"` → `"0-5"`, etc.).
+
+---
+
+## crmRecordAdapters.js
+
+Adapters for HubSpot 1.2.0's stable record-property and record-association hooks (with automatic fallbacks to deprecated `useCrmProperties` / `useAssociations` on older SDKs).
+
+### `CrmAssociationsDataTable`
+
+A `DataTable` bound directly to associated CRM records. Omit `fromObjectType` / `fromRecordId` to query associations of the current CRM record (`useRecordAssociationsCurrent`), or pass both to query associations of any record (`useRecordAssociations`).
+
+```jsx
+import { CrmAssociationsDataTable } from "hs-uix/utils";
+
+// Associated deals for the current CRM record
+<CrmAssociationsDataTable
+  toObjectType="deal"
+  properties={["dealname", "amount", "dealstage"]}
+  searchFields={["dealname"]}
+/>
+
+// Associated contacts for a specific company record
+<CrmAssociationsDataTable
+  fromObjectType="company"
+  fromRecordId={companyId}
+  toObjectType="contact"
+  properties={["firstname", "lastname", "email"]}
+/>
+```
+
+### Record & association hooks
+
+- `useRecordPropertiesDataSource({ objectType, recordId, properties, format, skip })` — wraps `useRecordProperties` and returns `{ properties, record, loading, error, refetch, ... }`.
+- `useCurrentRecordPropertiesDataSource({ properties, format, skip })` — wraps `useRecordPropertiesCurrent` (falls back to `useCrmProperties` on `< 1.0` SDKs).
+- `useRecordAssociationsDataSource({ fromObjectType, fromRecordId, toObjectType, properties, ... })` — wraps `useRecordAssociations` and returns flattened `data` rows plus `loading`, `error`, `pagination`, `hasMore`, and `refetch`.
+- `useCurrentRecordAssociationsDataSource({ toObjectType, properties, ... })` — wraps `useRecordAssociationsCurrent` (falls back to `useAssociations` on `< 1.0` SDKs).
+- `normalizeCrmAssociationRecord` / `normalizeCrmAssociationRows` — flatten association records into plain table rows.
 
 ---
 

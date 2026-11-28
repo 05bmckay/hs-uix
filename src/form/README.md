@@ -41,7 +41,7 @@ Every field maps to a native HubSpot UI Extension component with full prop suppo
 | `text` | `Input` | `placeholder`, `onInput`, `onBlur` |
 | `password` | `Input type="password"` | Same as text |
 | `textarea` | `TextArea` | `rows`, `cols`, `resize`, `maxLength` |
-| `number` | `NumberInput` | `min`, `max`, `precision`, `formatStyle` |
+| `number` | `NumberInput` | `min`, `max`, `precision`, `formatStyle`, `textAlign` |
 | `stepper` | `StepperInput` | `min`, `max`, `stepSize`, `precision`, `formatStyle`, `minValueReachedTooltip`, `maxValueReachedTooltip` |
 | `currency` | `CurrencyInput` | `currency` (ISO 4217), `min`, `max`, `precision` |
 | `date` | `DateInput` | `format`, `min`, `max`, `timezone`, `clearButtonLabel`, `todayButtonLabel`, `minValidationMessage`, `maxValidationMessage` |
@@ -50,9 +50,11 @@ Every field maps to a native HubSpot UI Extension component with full prop suppo
 | `select` | `Select` | `options`, `variant` (`"input"` or `"transparent"`) |
 | `multiselect` | `MultiSelect` | `options` |
 | `toggle` | `Toggle` | `size`, `labelDisplay`, `textChecked`, `textUnchecked` |
-| `checkbox` | `Checkbox` | `inline`, `variant` |
-| `checkboxGroup` | `ToggleGroup checkboxList` | `options`, `inline`, `variant` |
-| `radioGroup` | `ToggleGroup radioButtonList` | `options`, `inline`, `variant` |
+| `checkbox` | `Checkbox` | `inline`, `size` (`"sm"` or `"md"`) |
+| `checkboxGroup` | `ToggleGroup checkboxList` | `options`, `inline`, `size` (`"sm"` or `"md"`) |
+| `radioGroup` | `ToggleGroup radioButtonList` | `options`, `inline`, `size` (`"sm"` or `"md"`) |
+| `file` | `FileUpload` | `fileLimit`, `attachToRecord`, `allowedFileExtensions`, `onRemoveFile` (requires `@hubspot/ui-extensions` >= 1.2.0; renders `FileViewer` or file names when `readOnly`) |
+| `fileViewer` | `FileViewer` | `source`, `fileIds`, `displayMode`, `autoRefresh`, `pageSize` — display-only (requires `@hubspot/ui-extensions` >= 1.2.0) |
 | `display` | Custom render | Render-only, no form value or validation |
 | `slot` | Custom render | Alias of `display` — clearer name for injecting JSX between fields |
 | `repeater` | Sub-field rows | `fields`, `min`, `max` — add/remove dynamic rows |
@@ -1087,10 +1089,12 @@ Map CRM property values to form initial values with `useFormPrefill`.
 
 ```jsx
 import { FormBuilder, useFormPrefill } from "hs-uix/form";
-import { useCrmProperties } from "@hubspot/ui-extensions/crm";
+import { useRecordPropertiesCurrent } from "@hubspot/ui-extensions/crm";
 
-const { properties } = useCrmProperties(["firstname", "lastname", "email"]);
-const initialValues = useFormPrefill(properties);
+const { data } = useRecordPropertiesCurrent({
+  properties: ["firstname", "lastname", "email"],
+});
+const initialValues = useFormPrefill(data?.properties);
 
 <FormBuilder fields={fields} initialValues={initialValues} onSubmit={save} />
 ```
@@ -1098,8 +1102,10 @@ const initialValues = useFormPrefill(properties);
 **Explicit mapping** — when your field names differ from CRM property names:
 
 ```jsx
-const { properties } = useCrmProperties(["firstname", "lastname", "email"]);
-const initialValues = useFormPrefill(properties, {
+const { data } = useRecordPropertiesCurrent({
+  properties: ["firstname", "lastname", "email"],
+});
+const initialValues = useFormPrefill(data?.properties, {
   firstName: "firstname",
   lastName: "lastname",
   email: "email",
@@ -1107,6 +1113,8 @@ const initialValues = useFormPrefill(properties, {
 
 <FormBuilder fields={fields} initialValues={initialValues} onSubmit={save} />
 ```
+
+(`useRecordPropertiesCurrent` replaces the deprecated `useCrmProperties` hook in `@hubspot/ui-extensions` 1.2.0. To prefill from another record by ID, use `useRecordProperties` from `@hubspot/ui-extensions` or `useRecordPropertiesDataSource` from `hs-uix/utils`.)
 
 ## Fields from HubSpot Properties
 
@@ -1143,6 +1151,7 @@ Type mapping (HubSpot `fieldType` first, storage `type` as tie-breaker):
 | `date` (type `datetime`) | `datetime` |
 | `number` | `number` — with `transformIn` parsing HubSpot's numeric strings |
 | `textarea` | `textarea` |
+| `file` | `file` |
 | `text` / `phonenumber` | `text` |
 | anything else | falls back on storage type (`enumeration` → `select`, `bool` → `toggle`, `number` → `number`, else `text`) |
 
@@ -1330,19 +1339,29 @@ try {
 | `minLength` / `maxLength` | `number` | text, textarea | String length limits |
 | `min` / `max` | `number \| DateValue \| TimeValue` | number, stepper, currency, date, time | Range limits |
 | `minValidationMessage` / `maxValidationMessage` | `string` | date | Custom range error text |
-| `options` | `Option[] \| (values) => Option[]` | select, multiselect, checkboxGroup, radioGroup | Dropdown/toggle options |
-| `variant` | `string` | select, checkbox, checkboxGroup, radioGroup | Visual style |
+| `options` | `Option[] \| (values) => Option[]` | select, multiselect, checkboxGroup, radioGroup | Dropdown/toggle options (`readOnly` supported on toggle-group options) |
+| `variant` | `string` | select | Visual style (`"input"` or `"transparent"`; legacy `"small"`/`"medium"` on checkbox/toggle groups is still mapped to `size`) |
 | `inline` | `boolean` | checkbox, checkboxGroup, radioGroup | Horizontal layout |
 | `currency` | `string` | currency | ISO 4217 code |
 | `precision` | `number` | number, stepper, currency | Decimal places |
 | `formatStyle` | `"decimal" \| "percentage"` | number, stepper | Number format |
+| `textAlign` | `"left" \| "right"` | number | Horizontal text alignment inside `NumberInput` |
 | `stepSize` | `number` | stepper | Increment amount |
 | `minValueReachedTooltip` / `maxValueReachedTooltip` | `string` | stepper | Boundary feedback |
 | `rows` / `cols` | `number` | textarea | Visible dimensions |
 | `resize` | `"vertical" \| "horizontal" \| "both" \| "none"` | textarea | Resize behavior |
-| `size` | `"xs" \| "sm" \| "md"` | toggle | Toggle size |
+| `size` | `"xs" \| "sm" \| "md"` | toggle, checkbox, checkboxGroup, radioGroup | Control size (`"sm"` / `"md"` for checkbox & toggle groups; `"xs"` / `"sm"` / `"md"` for toggle) |
 | `labelDisplay` | `"inline" \| "top" \| "hidden"` | toggle | Label position |
 | `textChecked` / `textUnchecked` | `string` | toggle | Custom ON/OFF text |
+| `fileLimit` | `number` | file | Maximum uploaded files allowed by `FileUpload` (also enforced in validation) |
+| `attachToRecord` | `{ objectTypeId, objectId }` | file | CRM record to attach uploaded files to |
+| `allowedFileExtensions` | `string[]` | file | Allowed file extensions (e.g. `[".pdf", ".png"]`) |
+| `onRemoveFile` | `(file) => void` | file | Callback when a file is removed from `FileUpload` |
+| `source` | `"record" \| "files"` | fileViewer | Data source for `FileViewer` (`"record"` or `"files"`) |
+| `fileIds` | `string[]` | fileViewer | File IDs to display when `source="files"` |
+| `displayMode` | `"compact" \| "expanded" \| "carousel"` | fileViewer | Layout mode for `FileViewer` |
+| `autoRefresh` | `boolean` | fileViewer | Auto-refresh files attached to the record |
+| `pageSize` | `number` | fileViewer | Number of files per page in `FileViewer` |
 | `format` | `string` | date, datetime | Date display format |
 | `timezone` | `"userTz" \| "portalTz"` | date, time, datetime | Timezone context |
 | `interval` | `number` | time, datetime | Minutes between time options |
@@ -1374,4 +1393,4 @@ try {
 ## Peer Dependencies
 
 - `react` >= 18.0.0
-- `@hubspot/ui-extensions` >= 0.12.0
+- `@hubspot/ui-extensions` >= 0.14.0 (`file` and `fileViewer` fields require `@hubspot/ui-extensions` >= 1.2.0)

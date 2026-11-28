@@ -416,7 +416,7 @@ export interface CollectionToolbarProps {
 }
 
 export interface CrmLookupSelectProps {
-  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | string;
+  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | "ticket" | "tickets" | string;
   properties?: string[];
   name?: string;
   label?: string;
@@ -489,7 +489,7 @@ export interface CrmRecordPickerCreateConfig {
 }
 
 export interface CrmRecordPickerProps {
-  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | string;
+  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | "ticket" | "tickets" | string;
   properties?: string[];
   labelField?: CrmRecordPickerFieldAccessor;
   descriptionField?: CrmRecordPickerFieldAccessor;

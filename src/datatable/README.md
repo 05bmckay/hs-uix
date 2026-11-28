@@ -44,9 +44,9 @@ That's a searchable, sortable, paginated table with auto-sized columns in 5 line
 - Optional text truncation helpers (`truncate: true` or `truncate: { maxLength }`)
 - Customizable record label (`recordLabel`) that flows into row count, selection bar, loading, and empty states
 - Configurable row count display with custom text formatting and bold option
-- Configurable table appearance (`bordered`, `flush`, `scrollable`)
+- Configurable table appearance (`bordered`, `flush`, `density`, `scrollable`)
 - Column-level footer for totals rows — static labels or functions computed from filtered data
-- Works with `useAssociations` for live CRM data (contacts, deals, tickets, etc.)
+- Works with `useRecordAssociationsCurrent` / `useRecordAssociations` (and `CrmAssociationsDataTable` in `hs-uix/utils`) for live CRM data (contacts, deals, tickets, etc.)
 - Server-side mode with loading/error states, search debounce, controlled state, and a unified `onParamsChange` callback
 - Built-in empty state when no results match
 
@@ -507,7 +507,7 @@ In inline mode, all editable cells always show their input controls. This mode i
 | `toggle` | Toggle | Instant on change |
 | `checkbox` | Checkbox | Instant on change |
 
-Use `editProps` to pass additional props to the edit component (e.g., `{ currencyCode: "EUR" }` for `CurrencyInput` or `timeProps` for datetime time input options).
+Use `editProps` to pass additional props to the edit component (e.g., `{ currency: "EUR" }` for `CurrencyInput` or `timeProps` for datetime time input options).
 
 #### Edit input widths
 
@@ -675,15 +675,15 @@ When `title` is set, DataTable renders a simple demibold title row above the too
 
 ---
 
-### useAssociations
+### Associated CRM records (`useRecordAssociationsCurrent`)
 
 ![useAssociations + DataTable](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/datatable/assets/useAssociations.png)
 
-Connect live CRM data to a DataTable in two lines. The `useAssociations` hook from `@hubspot/ui-extensions/crm` fetches associated records from the current CRM record — pass the results straight into DataTable.
+Connect live CRM data to a DataTable in a few lines. The `useRecordAssociationsCurrent` hook from `@hubspot/ui-extensions/crm` (which replaces the deprecated `useAssociations` hook in `@hubspot/ui-extensions` 1.2.0) fetches associated records from the current CRM record — or use `CrmAssociationsDataTable` from `hs-uix/utils` to skip the wiring altogether.
 
 ```jsx
 import { Text, StatusTag, hubspot } from "@hubspot/ui-extensions";
-import { useAssociations } from "@hubspot/ui-extensions/crm";
+import { useRecordAssociationsCurrent } from "@hubspot/ui-extensions/crm";
 import { DataTable } from "hs-uix/datatable";
 
 const fmt = (val) =>
@@ -697,15 +697,15 @@ const STAGE_COLORS = {
 hubspot.extend(() => <AssociatedDeals />);
 
 function AssociatedDeals() {
-  const { results, isLoading } = useAssociations({
-    toObjectType: "0-3",
+  const { data, loading } = useRecordAssociationsCurrent({
+    toObjectType: "deals",
     properties: ["dealname", "dealstage", "amount", "closedate"],
   });
 
-  if (isLoading) return <Text>Loading...</Text>;
+  if (loading) return <Text>Loading...</Text>;
 
-  const deals = results.map((a) => ({
-    id: a.toObjectId,
+  const deals = (data?.results || []).map((a) => ({
+    id: a.toObjectId ?? a.objectId,
     dealname: a.properties.dealname,
     dealstage: a.properties.dealstage,
     amount: Number(a.properties.amount) || 0,
@@ -898,6 +898,7 @@ function ServerSideTable({ runServerlessFunction }) {
 | `rowCountText` | `(shownOnPage, totalMatching) => string` | — | Custom row count formatter. `shownOnPage` is current-page row count; `totalMatching` is total rows matching current query/filter state. |
 | `bordered` | boolean | `true` | Show table borders |
 | `flush` | boolean | `true` | Remove bottom margin |
+| `density` | `"default" \| "condensed" \| "compact"` | `"default"` | Control native HubSpot table row padding. `"condensed"` reduces padding; `"compact"` uses the minimum padding. |
 | `scrollable` | boolean | `false` | Use `"min"` fallback widths for unspecified columns to allow horizontal scrolling instead of column squish |
 | `defaultSort` | object | `{}` | Initial sort state, e.g. `{ name: "ascending" }` |
 | `groupBy` | object | — | Grouping config (see below) |

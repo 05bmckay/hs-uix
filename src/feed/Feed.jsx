@@ -654,6 +654,7 @@ export const Feed = ({
   showTabs,
   tabField = "type",
   tabVariant = "default",
+  tabFill,
   tabValue,
   defaultTab = "all",
   onTabChange,
@@ -1215,9 +1216,17 @@ export const Feed = ({
         selected={activeTab ?? "all"}
         onSelectedChange={handleTabChange}
         variant={tabVariant}
+        fill={tabFill}
       >
         {normalizedTabs.map((tab) => (
-          <Tab key={tab.value} tabId={tab.value} title={String(tab.label)} disabled={tab.disabled} tooltip={tab.tooltip}>
+          <Tab
+            key={tab.value}
+            tabId={tab.value}
+            title={String(tab.label)}
+            disabled={tab.disabled}
+            tooltip={tab.tooltip}
+            tooltipPlacement={tab.tooltipPlacement}
+          >
             <Flex direction="column" gap={compact ? "xs" : gap}>
               {String(tab.value) === String(activeTab ?? "all") ? bodyContent : null}
             </Flex>

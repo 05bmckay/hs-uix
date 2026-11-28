@@ -2,6 +2,8 @@ export {
   EMPTY_STATE_IMAGE_ALIASES,
   EMPTY_STATE_IMAGES,
   ICON_NAME_ALIASES,
+  ILLUSTRATION_NAME_ALIASES,
+  ILLUSTRATION_NAMES,
   NATIVE_ICON_NAMES,
   SAFE_ARRAY_PROPS,
   SAFE_DERIVE_PROPS,
@@ -11,12 +13,14 @@ export {
 export { resetSafeWarnings, warnOnce } from "./warnings.js";
 export { withSafeArrayProps } from "./withSafeArrayProps.js";
 export { SafeIcon } from "./SafeIcon.js";
+export { SafeIllustration } from "./SafeIllustration.js";
 export { SafeEmptyState } from "./SafeEmptyState.js";
 export { SafeStatisticsTrend } from "./SafeStatisticsTrend.js";
 export { SafePopover } from "./SafePopover.js";
 export {
   SafeAvatarStack,
   SafeCalendar,
+  SafeCrmAssociationsDataTable,
   SafeCrmDataTable,
   SafeCrmKanban,
   SafeDataTable,

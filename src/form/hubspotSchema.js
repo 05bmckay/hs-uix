@@ -68,6 +68,8 @@ const resolveFieldType = (property) => {
       return "number";
     case "textarea":
       return "textarea";
+    case "file":
+      return "file";
     case "text":
     case "phonenumber":
       return "text";

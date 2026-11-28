@@ -483,7 +483,7 @@ A CRM-backed `Select` (or `MultiSelect` when `multiple`) that searches live as t
 
 ![CrmLookupSelect live search](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/common-components/assets/crmLookUp.gif)
 
-A picked option stays valid after the live results change (the component remembers selected options internally), it shows `loadingOption` during the debounce window — not just the in-flight request — and only shows `noResultsOption` once a query has settled, so it never flashes "no results" while you're still typing. It fetches the first `pageLength` matches for each query; for custom lookup UIs that need native cursor controls, use `useCrmSearchOptions`, which exposes `pagination` / `hasMore` from HubSpot's fixed `useCrmSearch` response.
+A picked option stays valid after the live results change (the component remembers selected options internally), it shows `loadingOption` during the debounce window — not just the in-flight request — and only shows `noResultsOption` once a query has settled, so it never flashes "no results" while you're still typing. It fetches the first `pageLength` matches for each query; for custom lookup UIs that need native cursor controls, use `useRecordSearchOptions` (aliased as `useCrmSearchOptions`), which exposes `pagination` / `hasMore` / `refetch`.
 
 ```jsx
 import { CrmLookupSelect } from "hs-uix/common-components";
@@ -504,7 +504,7 @@ import { CrmLookupSelect } from "hs-uix/common-components";
 
 | Prop | Type | Default | Description |
 | ---- | ---- | ------- | ----------- |
-| `objectType` | string | — | CRM object to search (`"contact"`, `"company"`, `"deal"`, or any object type id/name). |
+| `objectType` | string | — | CRM object to search (`"contact"`, `"company"`, `"deal"`, `"ticket"`, or any object type id/name). |
 | `properties` | `string[]` | — | Properties to fetch and search across. |
 | `value` / `onChange` | value \| `(value) => void` | — | Controlled selected value(s). |
 | `multiple` | boolean | `false` | Render a `MultiSelect` and allow multiple picks. |
@@ -562,7 +562,7 @@ Single-select mode (`multi={false}`) behaves like `CrmLookupSelect` but keeps th
 
 | Prop | Type | Default | Notes |
 | ---- | ---- | ------- | ----- |
-| `objectType` | string | — | CRM object to search (`"contact"`, `"company"`, `"deal"`, or any object type id/name). |
+| `objectType` | string | — | CRM object to search (`"contact"`, `"company"`, `"deal"`, `"ticket"`, or any object type id/name). |
 | `properties` | `string[]` | — | Properties to fetch (drive labels/descriptions). |
 | `labelField` | string \| `(record) => unknown` | — | Option label: dotted property path or accessor. Falls back to `name`, `properties.name`, then `fallbackLabel`. |
 | `descriptionField` | string \| `(record) => unknown` | — | Option description (omitted when empty). |

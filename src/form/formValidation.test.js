@@ -117,5 +117,14 @@ describe("runValidators (orchestrator)", () => {
   });
   it("skips non-validating field types", () => {
     expect(runValidators(undefined, { type: "display", name: "d", required: true }, {}, {})).toBeNull();
+    expect(runValidators(undefined, { type: "fileViewer", name: "fv", required: true }, {}, {})).toBeNull();
+  });
+  it("validates file fields (required, array shape, min/max/fileLimit)", () => {
+    const field = { type: "file", name: "f", label: "Files", required: true, min: 2, fileLimit: 3 };
+    expect(runValidators([], field, {}, {})).toBe("Files is required");
+    expect(runValidators("not-array", field, {}, {})).toMatch(/list of files/);
+    expect(runValidators([{ id: 1 }], field, {}, {})).toMatch(/at least 2 files/);
+    expect(runValidators([{ id: 1 }, { id: 2 }], field, {}, {})).toBeNull();
+    expect(runValidators([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }], field, {}, {})).toMatch(/no more than 3 files/);
   });
 });

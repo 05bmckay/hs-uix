@@ -13,6 +13,7 @@ import { KeyValueList } from "../common-components/KeyValueList.js";
 import { Feed } from "../feed/Feed.jsx";
 import { Calendar } from "../calendar/Calendar.jsx";
 import { CrmDataTable, CrmKanban } from "../utils/crmSearchAdapters.js";
+import { CrmAssociationsDataTable } from "../utils/crmRecordAdapters.js";
 import { SAFE_ARRAY_PROPS, SAFE_DERIVE_PROPS } from "./catalogs.js";
 import { withSafeArrayProps } from "./withSafeArrayProps.js";
 
@@ -34,4 +35,5 @@ export const SafeKeyValueList = wrap(KeyValueList, "KeyValueList");
 export const SafeFeed = wrap(Feed, "Feed");
 export const SafeCalendar = wrap(Calendar, "Calendar");
 export const SafeCrmDataTable = wrap(CrmDataTable, "CrmDataTable");
+export const SafeCrmAssociationsDataTable = wrap(CrmAssociationsDataTable, "CrmAssociationsDataTable");
 export const SafeCrmKanban = wrap(CrmKanban, "CrmKanban");

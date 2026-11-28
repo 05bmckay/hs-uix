@@ -47,6 +47,13 @@ describe("inferSkeletonSpec", () => {
     expect(inferSkeletonSpec("DateInput", {})).toEqual({ kind: "input" });
     expect(inferSkeletonSpec("Button", {})).toEqual({ kind: "chip" });
     expect(inferSkeletonSpec("BarChart", {})).toEqual({ kind: "block", height: 240 });
+    expect(inferSkeletonSpec("PieChart", {})).toEqual({ kind: "block", height: 240 });
+    expect(inferSkeletonSpec("FileUpload", {})).toEqual({ kind: "block", height: 120 });
+    expect(inferSkeletonSpec("FileViewer", { fileIds: [1, 2] })).toEqual({ kind: "list", rows: 2 });
+    expect(inferSkeletonSpec("SideNav", { children: [1, 2, 3, 4] })).toEqual({ kind: "list", rows: 4 });
+    expect(inferSkeletonSpec("ScoreCircle", {})).toEqual({ kind: "block", height: 96 });
+    expect(inferSkeletonSpec("CrmPropertyList", { properties: ["a", "b", "c"] })).toEqual({ kind: "keyvalue", rows: 3 });
+    expect(inferSkeletonSpec("CrmAssociationsDataTable", { properties: ["a", "b"], pageSize: 6 })).toEqual({ kind: "table", rows: 6, columns: 2 });
     expect(inferSkeletonSpec("Image", { height: 64 })).toEqual({ kind: "block", height: 64 });
     expect(inferSkeletonSpec("Text", {})).toEqual({ kind: "text", lines: 1 });
   });

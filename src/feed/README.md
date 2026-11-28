@@ -299,5 +299,7 @@ Live-append and preset props:
 | `onNewItemsFlush` | `(items) => void` | — | Fired with the released items when the pill is clicked |
 | `highlightNew` | `number \| false` | `false` | Window (ms) during which flushed/prepended items carry an info `Tag` "New" marker; initial load is never marked |
 | `typePresets` | `object \| true` | — | `{ [type]: { icon, color, label, statusVariant } }` merged under item values; `true` uses `DEFAULT_FEED_TYPE_PRESETS` |
+| `tabFill` | `boolean` | — | Passed to native `<Tabs fill>` so tab buttons span the available width |
+| `tabs[].tooltipPlacement` | `"top" \| "bottom" \| "left" \| "right"` | — | Passed to native `<Tab tooltipPlacement>` |
 
 See `feed.d.ts` for the full typed API.

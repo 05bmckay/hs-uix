@@ -31,7 +31,9 @@ export const getEmptyValue = (field) => {
     case "slot":
     case "crmPropertyList":
     case "crmAssociationPropertyList":
+    case "fileViewer":
       return undefined; // these field types have no form value
+    case "file":
     case "repeater":
       return [];
     default:

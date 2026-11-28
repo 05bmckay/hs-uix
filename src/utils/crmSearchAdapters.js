@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useCrmSearch, Flex, Text } from "@hubspot/ui-extensions";
+import * as HubSpot from "@hubspot/ui-extensions";
+import { Flex, Text } from "@hubspot/ui-extensions";
 import { DataTable } from "../datatable/DataTable.jsx";
 import { Kanban } from "../kanban/Kanban.jsx";
 import { getByPath } from "./objectPath.js";
+
+const HAS_RECORD_SEARCH = typeof HubSpot.useRecordSearch === "function";
 
 const EMPTY_ARRAY = [];
 const EMPTY_OBJECT = {};
@@ -150,7 +153,38 @@ export const buildCrmSearchConfig = (params = EMPTY_OBJECT, options = EMPTY_OBJE
   return config;
 };
 
-export const useCrmSearchDataSource = (params = EMPTY_OBJECT, options = EMPTY_OBJECT) => {
+export const normalizeUnifiedFormat = (format) => {
+  if (!format || typeof format !== "object") return undefined;
+  if (!format.formattingOptions || typeof format.formattingOptions !== "object") return format;
+  const { formattingOptions, ...rest } = format;
+  return { ...formattingOptions, ...rest };
+};
+
+const toLegacyFetchHookOptions = (format) => {
+  if (!format || typeof format !== "object") return undefined;
+  if (format.formattingOptions) return format;
+  const { propertiesToFormat, ...formattingOptions } = format;
+  const hasFormattingOptions = Object.keys(formattingOptions).length > 0;
+  return {
+    ...(propertiesToFormat !== undefined ? { propertiesToFormat } : {}),
+    ...(hasFormattingOptions ? { formattingOptions } : {}),
+  };
+};
+
+export const buildRecordSearchConfig = (params = EMPTY_OBJECT, options = EMPTY_OBJECT) => {
+  const { format, pageSize, pageLength } = options;
+  const legacy = buildCrmSearchConfig(params, options);
+  const { pageLength: legacyPageLength, ...rest } = legacy;
+  const resolvedPageSize = pageSize ?? params.pageSize ?? pageLength ?? params.pageLength ?? legacyPageLength;
+  const resolvedFormat = normalizeUnifiedFormat(format);
+  return {
+    ...rest,
+    ...(resolvedPageSize !== undefined ? { pageSize: resolvedPageSize } : {}),
+    ...(resolvedFormat !== undefined ? { format: resolvedFormat } : {}),
+  };
+};
+
+export const useRecordSearchDataSource = (params = EMPTY_OBJECT, options = EMPTY_OBJECT) => {
   const {
     format,
     row,
@@ -161,8 +195,17 @@ export const useCrmSearchDataSource = (params = EMPTY_OBJECT, options = EMPTY_OB
     mapResponse,
   } = options;
 
-  const config = useMemo(() => buildCrmSearchConfig(params, options), [params, options]);
-  const response = useCrmSearch(config, format);
+  const config = useMemo(
+    () => (HAS_RECORD_SEARCH ? buildRecordSearchConfig(params, options) : buildCrmSearchConfig(params, options)),
+    [params, options]
+  );
+  const legacyFormat = useMemo(
+    () => (HAS_RECORD_SEARCH ? undefined : toLegacyFetchHookOptions(format)),
+    [format]
+  );
+  const response = HAS_RECORD_SEARCH
+    ? HubSpot.useRecordSearch(config)
+    : HubSpot.useCrmSearch(config, legacyFormat);
 
   return useMemo(() => {
     const rows = mapResponse
@@ -181,10 +224,13 @@ export const useCrmSearchDataSource = (params = EMPTY_OBJECT, options = EMPTY_OB
       isLoading: typeof loading === "function" ? loading(response) : loading ?? !!response?.isLoading,
       error: typeof error === "function" ? error(response) : error ?? coerceError(response?.error),
       totalCount: resolvedTotal,
+      refetch: response?.refetch,
       rowIdField,
     };
   }, [response, mapResponse, row, rowIdField, totalCount, loading, error]);
 };
+
+export const useCrmSearchDataSource = useRecordSearchDataSource;
 
 export const crmSearchResultToOption = (row, options = EMPTY_OBJECT) => {
   const {
@@ -204,8 +250,8 @@ export const crmSearchResultToOption = (row, options = EMPTY_OBJECT) => {
   return option;
 };
 
-export const useCrmSearchOptions = (params = EMPTY_OBJECT, options = EMPTY_OBJECT) => {
-  const dataSource = useCrmSearchDataSource(params, options);
+export const useRecordSearchOptions = (params = EMPTY_OBJECT, options = EMPTY_OBJECT) => {
+  const dataSource = useRecordSearchDataSource(params, options);
   const optionConfig = options.option || options;
 
   return useMemo(() => ({
@@ -213,6 +259,8 @@ export const useCrmSearchOptions = (params = EMPTY_OBJECT, options = EMPTY_OBJEC
     options: dataSource.rows.map((row) => crmSearchResultToOption(row, optionConfig)),
   }), [dataSource, optionConfig]);
 };
+
+export const useCrmSearchOptions = useRecordSearchOptions;
 
 export const makeCrmSearchSelectField = (field, searchOptions) => ({
   type: "select",
@@ -235,6 +283,8 @@ const CRM_OBJECT_TYPES = {
   companies: "0-2",
   deal: "0-3",
   deals: "0-3",
+  ticket: "0-5",
+  tickets: "0-5",
 };
 
 const prettifyPropertyName = (name) =>
@@ -287,7 +337,8 @@ export const resolveCrmObjectType = (objectType) =>
   CRM_OBJECT_TYPES[objectType] || objectType;
 
 /**
- * Beautiful DataTable backed by HubSpot's useCrmSearch in a few lines.
+ * Beautiful DataTable backed by HubSpot's `useRecordSearch` (with automatic
+ * fallback to `useCrmSearch` on older SDKs) in a few lines.
  *
  * Example:
  * <CrmDataTable

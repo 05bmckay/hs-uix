@@ -28,14 +28,16 @@ LLM-generated UIs hit every one of these traps constantly.
 
 ```jsx
 import {
-  SafeIcon,        // bad name → alias repair, else red xCircle placeholder
-  SafeEmptyState,  // bad imageName → known alias or "components", not a throw
-  SafeDataTable,   // data/columns/… undefined → [] (empty table, not a blank page)
-  SafePopover,     // experimental Popover when available, otherwise Modal
+  SafeIcon,         // bad name → alias repair, else red xCircle placeholder
+  SafeEmptyState,   // bad imageName → known alias or "components", not a throw
+  SafeIllustration, // bad name → alias repair or "emptyState", defaults missing alt
+  SafeDataTable,    // data/columns/… undefined → [] (empty table, not a blank page)
+  SafePopover,      // stable Modal-backed compatibility overlay
 } from "hs-uix/safe";
 
 <SafeIcon name="duplicate" />        {/* renders "copy", warns once */}
 <SafeEmptyState imageName="new-project" title="Nothing here" />
+<SafeIllustration name="no-results" />
 <SafeDataTable data={rows} columns={columns} />  {/* rows may be undefined while loading */}
 ```
 
@@ -47,8 +49,9 @@ import {
 |---|---|---|
 | `SafeIcon` | `name` | Valid → native pass-through. Known alias (`duplicate`→`copy`, `alert`→`warning`, `trash`→`delete`, …) → repaired with one-time warn. Unknown → alert-colored `xCircle` placeholder with `screenReaderText="Invalid icon: <name>"`. |
 | `SafeEmptyState` | `imageName` | `null`/valid → pass-through. Known alias (`new-project`→`components`, …) or unknown → falls back (default `"components"`) instead of throwing. |
+| `SafeIllustration` | `name`, `alt` | Valid → native pass-through. Known alias (`empty-state`→`emptyState`, `components`→`buildingBlocks`, …) or unknown → falls back (default `"emptyState"`). Missing `alt` defaults to `""`. |
 | `SafeStatisticsTrend` | `direction` | Valid / non-string → pass-through. Alias (`increasing`, `up`, `positive`, …) → repaired. Unknown string → `"increase"`. |
-| `SafePopover` | padding, SDK compatibility | Uses the experimental Popover when available and wraps its children in `<Tile compact>`. If the installed HubSpot SDK does not export Popover, it renders the same content in a native Modal. Set `fallbackTitle` and `fallbackWidth` to customize that modal. |
+| `SafePopover` | overlay compatibility | Always renders its content in a supported native Modal. Older SDK packages can still export the removed experimental Popover even though the current renderer rejects it, so export detection is not safe. Set `fallbackTitle` and `fallbackWidth` to customize the modal. |
 
 ### Array-coercing wrappers
 
@@ -69,7 +72,7 @@ empty state renders instead of the page blanking. Refs forward through, so
 | `SafeCalendar` | `events` |
 | `SafeCrmKanban` | `cardFields` |
 
-`SafeCrmDataTable.columns` and `SafeCrmKanban.stages` are different: those
+`SafeCrmDataTable.columns`, `SafeCrmAssociationsDataTable.columns`, and `SafeCrmKanban.stages` are different: those
 props **auto-derive when omitted** (columns from CRM properties, stages from
 the batch), and a coerced `[]` would silently turn derivation off. They pass
 `null`/`undefined` through untouched, and an invalid non-array is *dropped*
@@ -95,6 +98,7 @@ The validation data is exported for building your own linting/repair layers
 | `NATIVE_ICON_NAMES` | the native `<Icon>` `name` whitelist (190 names) |
 | `ICON_NAME_ALIASES` | common mistakes → nearest valid icon |
 | `EMPTY_STATE_IMAGES` / `EMPTY_STATE_IMAGE_ALIASES` | valid `imageName` values + repairs |
+| `ILLUSTRATION_NAMES` / `ILLUSTRATION_NAME_ALIASES` | valid `<Illustration>` `name` values (39 names) + repairs |
 | `TREND_DIRECTIONS` / `TREND_DIRECTION_ALIASES` | valid `direction` values + repairs |
 | `SAFE_ARRAY_PROPS` | required collection props per component |
 

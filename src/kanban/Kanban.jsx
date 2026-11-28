@@ -465,7 +465,7 @@ const StageControl = ({
   labels,
 }) => {
   if (isChanging) {
-    return <LoadingSpinner size="xs" />;
+    return <LoadingSpinner size="xs" label={labels.loading || "Loading"} />;
   }
 
   const availableStages = (stages || []).filter(
@@ -580,7 +580,6 @@ const KanbanColumn = ({
             variant="transparent"
             size="sm"
             onClick={onToggleCollapsed}
-            tooltip={`Expand ${stage.label}`}
           >
             <Icon name="right" size="sm" screenReaderText={`Expand ${stage.label}`} />
           </Button>
@@ -626,9 +625,9 @@ const KanbanColumn = ({
             <Text format={{ fontWeight: "demibold" }}>{stage.shortLabel || stage.label}</Text>
             {countNode}
             {overWipNode}
-            {loading ? <LoadingSpinner size="xs" /> : null}
+            {loading ? <LoadingSpinner size="xs" label={labels.loading || "Loading"} /> : null}
           </Flex>
-          <Button variant="transparent" size="sm" onClick={onToggleCollapsed} tooltip="Collapse">
+          <Button variant="transparent" size="sm" onClick={onToggleCollapsed}>
             <Icon name="left" size="sm" screenReaderText={`Collapse ${stage.label}`} />
           </Button>
         </Flex>

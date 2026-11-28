@@ -5,8 +5,9 @@
 //
 // Harvested from hs-uix-studio's renderer safety net, where the tables were
 // generated from @hubspot/ui-extensions' shared types
-// (dist/shared/types/shared.js) and battle-tested against real
-// model-generated UIs. They only need bumping when the SDK adds members.
+// (dist/shared.synced/types/shared.synced.js and components.synced/stable/*)
+// and battle-tested against real model-generated UIs. They only need bumping
+// when the SDK adds members.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { NATIVE_ICON_NAMES } from "../common-components/nativeIconNames.js";
@@ -58,6 +59,40 @@ export const EMPTY_STATE_IMAGE_ALIASES = {
   default: "components",
 };
 
+// Illustration `name` catalog (39 names in @hubspot/ui-extensions 1.2.0).
+// Note: this set is NOT identical to EMPTY_STATE_IMAGES — names like
+// "building", "components", "announcement", and "idea" are valid on
+// EmptyState only, while "unlock", "paymentsButton", "errorGeneral", etc.
+// are valid on Illustration only.
+export const ILLUSTRATION_NAMES = new Set([
+  "addOnReporting","api","automatedTesting","callingSetUp","companies",
+  "contacts","contentStrategy","customObjects","customerExperience",
+  "customerSupport","deals","developerSecurityUpdate","electronicSignature",
+  "electronicSignatureEmptyState","emailConfirmation","emptyStateCharts",
+  "errorGeneral","errorHourglass","integrations","leads","lock","meetings",
+  "middlePaneCards","multipleObjects","object","paymentsButton",
+  "productsShoppingCart","propertiesSidebar","registration","sandboxAddOn",
+  "sidebar","social","store","storeDisabled","successfullyConnectedEmail",
+  "target","task","tickets","unlock",
+]);
+
+export const ILLUSTRATION_NAME_ALIASES = {
+  "new-project": "emptyStateCharts",
+  newProject: "emptyStateCharts",
+  empty: "emptyStateCharts",
+  default: "emptyStateCharts",
+  components: "object",
+  building: "companies",
+  announcement: "emptyStateCharts",
+  idea: "target",
+  cone: "errorGeneral",
+  error: "errorGeneral",
+  loading: "errorHourglass",
+  hourglass: "errorHourglass",
+  "electronic-signature": "electronicSignature",
+  "empty-state-charts": "emptyStateCharts",
+};
+
 // StatisticsTrend `direction` accepts only "increase" | "decrease".
 // Generators keep reaching for present-participle forms.
 export const TREND_DIRECTIONS = new Set(["increase", "decrease"]);
@@ -99,5 +134,6 @@ export const SAFE_ARRAY_PROPS = {
 // dropped instead (the derive path takes over), with a one-time warn.
 export const SAFE_DERIVE_PROPS = {
   CrmDataTable: ["columns"],
+  CrmAssociationsDataTable: ["columns"],
   CrmKanban: ["stages"],
 };

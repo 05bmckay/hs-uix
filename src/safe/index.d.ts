@@ -5,7 +5,11 @@ import type { FormBuilderProps } from "../form/index";
 import type { FeedItem, FeedProps } from "../feed/index";
 import type { CalendarProps } from "../calendar/index";
 import type { AvatarStackProps, KeyValueListProps } from "../../common-components";
-import type { CrmDataTableProps, CrmKanbanProps } from "../../utils";
+import type {
+  CrmAssociationsDataTableProps,
+  CrmDataTableProps,
+  CrmKanbanProps,
+} from "../../utils";
 
 // ---------------------------------------------------------------------------
 // Catalogs
@@ -19,6 +23,10 @@ export declare const ICON_NAME_ALIASES: Readonly<Record<string, string>>;
 export declare const EMPTY_STATE_IMAGES: ReadonlySet<string>;
 /** Common imageName mistakes → a valid value. */
 export declare const EMPTY_STATE_IMAGE_ALIASES: Readonly<Record<string, string>>;
+/** Valid Illustration `name` values (39 names in @hubspot/ui-extensions 1.2.0). */
+export declare const ILLUSTRATION_NAMES: ReadonlySet<string>;
+/** Common Illustration name mistakes (including EmptyState-only names) → a valid Illustration name. */
+export declare const ILLUSTRATION_NAME_ALIASES: Readonly<Record<string, string>>;
 /** Valid StatisticsTrend `direction` values ("increase" | "decrease"). */
 export declare const TREND_DIRECTIONS: ReadonlySet<string>;
 /** Common direction mistakes ("increasing", "up", …) → a valid value. */
@@ -73,6 +81,16 @@ export interface SafeIconProps {
   [prop: string]: unknown;
 }
 
+export interface SafeIllustrationProps {
+  /** Valid Illustration name. Invalid values repair via ILLUSTRATION_NAME_ALIASES or fall back to "emptyStateCharts". */
+  name?: string;
+  /** Accessibility text (defaults to "" when omitted). */
+  alt?: string;
+  width?: number;
+  height?: number;
+  [prop: string]: unknown;
+}
+
 export interface SafeEmptyStateProps {
   /** Invalid values fall back to a known alias or "components" instead of throwing. */
   imageName?: string;
@@ -88,11 +106,11 @@ export interface SafeStatisticsTrendProps {
 }
 
 export interface SafePopoverProps {
-  /** Wrapped in a compact <Tile> when the experimental Popover is available. */
+  /** Rendered in a supported native Modal overlay. */
   children?: ReactNode;
-  /** Title used by the native Modal fallback. Default "Details". */
+  /** Title used by the native Modal. Default "Details". */
   fallbackTitle?: string;
-  /** Width used by the native Modal fallback. Default "small". */
+  /** Width used by the native Modal. Default "small". */
   fallbackWidth?: "small" | "sm" | "medium" | "md" | "large" | "lg";
   [prop: string]: unknown;
 }
@@ -110,6 +128,7 @@ export interface SafeStepIndicatorProps {
 }
 
 export declare const SafeIcon: ComponentType<SafeIconProps>;
+export declare const SafeIllustration: ComponentType<SafeIllustrationProps>;
 export declare const SafeEmptyState: ComponentType<SafeEmptyStateProps>;
 export declare const SafeStatisticsTrend: ComponentType<SafeStatisticsTrendProps>;
 export declare const SafePopover: ComponentType<SafePopoverProps>;
@@ -156,6 +175,9 @@ export declare const SafeKeyValueList: ComponentType<
 >;
 export declare function SafeCrmDataTable<Row = Record<string, unknown>>(
   props: WithNullableArrays<CrmDataTableProps<Row>, "columns">
+): ReactNode;
+export declare function SafeCrmAssociationsDataTable<Row = Record<string, unknown>>(
+  props: WithNullableArrays<CrmAssociationsDataTableProps<Row>, "columns">
 ): ReactNode;
 export declare function SafeCrmKanban<Row = Record<string, unknown>>(
   props: WithNullableArrays<CrmKanbanProps<Row>, "stages" | "cardFields">

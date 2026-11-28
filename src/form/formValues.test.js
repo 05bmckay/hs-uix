@@ -16,14 +16,16 @@ describe("getEmptyValue", () => {
     expect(getEmptyValue({ type: "toggle" })).toBe(false);
     expect(getEmptyValue({ type: "checkbox" })).toBe(false);
   });
-  it("arrays for multiselect/checkboxGroup/repeater", () => {
+  it("arrays for multiselect/checkboxGroup/repeater/file", () => {
     expect(getEmptyValue({ type: "multiselect" })).toEqual([]);
     expect(getEmptyValue({ type: "repeater" })).toEqual([]);
+    expect(getEmptyValue({ type: "file" })).toEqual([]);
   });
-  it("undefined for numbers/dates/display", () => {
+  it("undefined for numbers/dates/display/fileViewer", () => {
     expect(getEmptyValue({ type: "number" })).toBeUndefined();
     expect(getEmptyValue({ type: "date" })).toBeUndefined();
     expect(getEmptyValue({ type: "display" })).toBeUndefined();
+    expect(getEmptyValue({ type: "fileViewer" })).toBeUndefined();
   });
   it("empty string by default", () => {
     expect(getEmptyValue({ type: "text" })).toBe("");

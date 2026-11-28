@@ -4,6 +4,8 @@ import {
   ICON_NAME_ALIASES,
   EMPTY_STATE_IMAGES,
   EMPTY_STATE_IMAGE_ALIASES,
+  ILLUSTRATION_NAMES,
+  ILLUSTRATION_NAME_ALIASES,
   TREND_DIRECTIONS,
   TREND_DIRECTION_ALIASES,
   SAFE_ARRAY_PROPS,
@@ -35,6 +37,17 @@ describe("catalogs", () => {
     }
   });
 
+  it("ships the full Illustration name catalog and valid aliases", () => {
+    expect(ILLUSTRATION_NAMES.size).toBe(39);
+    expect(ILLUSTRATION_NAMES.has("emptyStateCharts")).toBe(true); // hard fallback
+    expect(ILLUSTRATION_NAMES.has("unlock")).toBe(true);
+    expect(ILLUSTRATION_NAMES.has("components")).toBe(false); // EmptyState-only
+    for (const [alias, target] of Object.entries(ILLUSTRATION_NAME_ALIASES)) {
+      expect(ILLUSTRATION_NAMES.has(target), `${alias} → ${target}`).toBe(true);
+      expect(ILLUSTRATION_NAMES.has(alias), `alias ${alias} shadows a real name`).toBe(false);
+    }
+  });
+
   it("maps every trend alias to a valid direction", () => {
     expect([...TREND_DIRECTIONS].sort()).toEqual(["decrease", "increase"]);
     for (const [alias, target] of Object.entries(TREND_DIRECTION_ALIASES)) {
@@ -57,6 +70,7 @@ describe("catalogs", () => {
   it("keeps derive props disjoint from coerced props", () => {
     expect(SAFE_DERIVE_PROPS).toEqual({
       CrmDataTable: ["columns"],
+      CrmAssociationsDataTable: ["columns"],
       CrmKanban: ["stages"],
     });
     for (const [name, props] of Object.entries(SAFE_DERIVE_PROPS)) {

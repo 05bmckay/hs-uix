@@ -20,6 +20,8 @@ export type FormBuilderFieldType =
   | "checkbox"
   | "checkboxGroup"
   | "radioGroup"
+  | "file"
+  | "fileViewer"
   | "display"
   | "slot"
   | "repeater"
@@ -28,11 +30,31 @@ export type FormBuilderFieldType =
   | "crmAssociationPropertyList"
   | (string & {}); // custom field types via fieldTypes plugin
 
+export interface FormBuilderUploadedFile {
+  id: number;
+  name: string;
+  url: string;
+  extension: string;
+  size: number;
+  created: number;
+  updated: number;
+}
+
+export interface FormBuilderCrmRecord {
+  objectType: "contacts" | "companies" | "deals" | "tickets" | "0-1" | "0-2" | "0-3" | "0-5" | (string & {});
+  objectId: number;
+}
+
+export type FormBuilderFileViewerDisplayMode = "attachment" | "list";
+export type FormBuilderFileViewerSource = "app" | "appUser";
+
 export interface FormBuilderOption {
   label: string;
   value: string | number | boolean;
   description?: string;
   initialIsChecked?: boolean;
+  readOnly?: boolean;
+  /** @deprecated Use `readOnly` instead. */
   readonly?: boolean;
 }
 
@@ -224,8 +246,8 @@ export interface FormBuilderField {
     | FormBuilderOption[]
     | ((values: Record<string, unknown>) => FormBuilderOption[]);
 
-  // Select / Checkbox / ToggleGroup
-  variant?: "input" | "transparent" | "default" | "small" | "sm";
+  // Select (and legacy Checkbox / ToggleGroup size alias)
+  variant?: "input" | "transparent" | "default" | "small" | "sm" | "medium" | "md";
 
   // Currency
   currency?: string;
@@ -238,20 +260,35 @@ export interface FormBuilderField {
   // Number / Stepper / Currency
   precision?: number;
   formatStyle?: "decimal" | "percentage";
+  /** Horizontal alignment for NumberInput ("left" | "right"). */
+  textAlign?: "left" | "right";
 
   // Stepper
   stepSize?: number;
   minValueReachedTooltip?: string;
   maxValueReachedTooltip?: string;
 
-  // Toggle
-  size?: "xs" | "sm" | "md";
+  // Toggle / Checkbox / ToggleGroup
+  size?: "xs" | "extra-small" | "sm" | "small" | "md" | "medium";
   labelDisplay?: "inline" | "top" | "hidden";
   textChecked?: string;
   textUnchecked?: string;
 
   // Checkbox
   inline?: boolean;
+
+  // FileUpload (type: "file")
+  fileLimit?: number;
+  attachToRecord?: FormBuilderCrmRecord | FormBuilderCrmRecord[];
+  allowedFileExtensions?: string[];
+  onRemoveFile?: (file: FormBuilderUploadedFile) => void;
+
+  // FileViewer (type: "fileViewer", and read-only fallback for type: "file")
+  source?: FormBuilderFileViewerSource;
+  fileIds?: number[];
+  displayMode?: FormBuilderFileViewerDisplayMode;
+  autoRefresh?: boolean;
+  pageSize?: number;
 
   // Date / Time
   format?: "short" | "long" | "medium" | "standard" | "YYYY-MM-DD" | "L" | "LL" | "ll";
@@ -515,7 +552,8 @@ export declare function FormBuilder(props: FormBuilderProps): ReactElement | nul
 // ---------------------------------------------------------------------------
 
 /**
- * Maps CRM property values (from useCrmProperties) to form initial values.
+ * Maps CRM property values (from `useRecordPropertiesCurrent`, `useRecordProperties`,
+ * or legacy `useCrmProperties`) to form initial values.
  * `properties` is the flat { propertyName: value } object.
  * Without `mapping`: direct pass-through (field names === CRM property names).
  * With `mapping`: maps { formFieldName: "crmPropertyName" }.

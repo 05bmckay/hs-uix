@@ -55,6 +55,7 @@ export const inferSkeletonSpec = (typeName, props = {}) => {
     // hs-uix
     case "DataTable":
     case "CrmDataTable":
+    case "CrmAssociationsDataTable":
       return {
         kind: "table",
         rows: clamp(props.pageSize ?? 5, 1, 10),
@@ -92,7 +93,31 @@ export const inferSkeletonSpec = (typeName, props = {}) => {
       return { kind: "text", lines: clamp(countChildren(props.children, 4), 1, 10) };
     case "BarChart":
     case "LineChart":
+    case "PieChart":
       return { kind: "block", height: 240 };
+    case "FileUpload":
+      return { kind: "block", height: 120 };
+    case "FileViewer":
+      return { kind: "list", rows: clamp(props.fileIds?.length || 3, 1, 8) };
+    case "SideNav":
+      return { kind: "list", rows: clamp(countChildren(props.children, 5), 1, 10) };
+    case "ScoreCircle":
+      return { kind: "block", height: 96 };
+    case "Tabs":
+      return { kind: "block", height: 160 };
+    case "CrmPropertyList":
+    case "CrmAssociationPropertyList":
+      return { kind: "keyvalue", rows: clamp(props.properties?.length || 4, 1, 10) };
+    case "CrmAssociationTable":
+      return {
+        kind: "table",
+        rows: clamp(props.pageSize ?? 5, 1, 10),
+        columns: clamp(props.propertyColumns?.length || 4, 1, 8),
+      };
+    case "CrmDataHighlight":
+      return { kind: "stats", columns: clamp(props.properties?.length || 3, 1, 4) };
+    case "CrmStatistics":
+      return { kind: "stats", columns: clamp(props.statistics?.length || 3, 1, 6) };
     case "Accordion":
     case "Tile":
     case "Card":

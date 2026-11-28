@@ -5,6 +5,7 @@ export type DataTableWidth = "min" | "max" | "auto";
 export type DataTableColumnWidth = DataTableWidth | number;
 export type DataTableEditMode = "discrete" | "inline";
 export type DataTableFilterType = "select" | "multiselect" | "dateRange";
+export type DataTableDensity = "default" | "condensed" | "compact";
 
 export interface DataTableDateValue {
   year: number;
@@ -190,6 +191,7 @@ export interface DataTableProps<Row = Record<string, unknown>, Id = string | num
 
   bordered?: boolean;
   flush?: boolean;
+  density?: DataTableDensity;
   scrollable?: boolean;
 
   defaultSort?: Record<string, DataTableSortDirection>;

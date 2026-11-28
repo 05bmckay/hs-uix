@@ -155,6 +155,7 @@ export interface FeedTabOption<T = string | number | boolean> {
   value: T;
   disabled?: boolean;
   tooltip?: string;
+  tooltipPlacement?: "top" | "bottom" | "left" | "right";
 }
 
 export interface FeedParams {
@@ -310,6 +311,7 @@ export interface FeedProps<Row = FeedItem> {
   showTabs?: boolean;
   tabField?: string | ((item: Row) => unknown);
   tabVariant?: "default" | "enclosed";
+  tabFill?: boolean;
   tabValue?: string | number | boolean | null;
   defaultTab?: string | number | boolean | null;
   onTabChange?: (value: string | number | boolean | null) => void;

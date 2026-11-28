@@ -75,7 +75,7 @@ import { OnboardingChecklist } from "hs-uix/experimental";
 - **Shared values bag** — `ctx.values` / `ctx.setValues` let steps accumulate data; `onComplete(values)` hands the finished bag back.
 - **Validate gating** — a step's `validate(ctx)` returning a non-empty string blocks Next/Finish and renders the message as an inline error `Alert`.
 - **Linear reachability** — future steps are disabled until every prior required step is completed; `optional` steps are skippable; `allowJumpAhead` opens everything.
-- **Side step-nav** (vertical, default): `checkCircle` success markers for completed steps, filled circle for the current step, hollow circles for upcoming; reachable steps are clickable Links.
+- **Side step-nav** (vertical, default): uses HubSpot's native `SideNav` / `SideNavItem` on `@hubspot/ui-extensions >= 1.2.0` (with status dots, `Optional` badge, and `sideNavProps` pass-through), falling back cleanly to the clickable Link list on older SDKs or when `navVariant="list"`.
 - **Native StepIndicator** (horizontal): `stepNames` + `currentStep` + click-to-navigate, with `stepIndicatorProps` pass-through.
 - **Back / Next / Finish footer** — secondary Back (disabled on the first step), primary Next/Finish; replace it wholesale with `renderFooter`.
 - **Controlled or uncontrolled** — `step` / `defaultStep` / `onStepChange`, by step id or index.
@@ -120,6 +120,8 @@ The Finish button on the last step runs that step's `validate` (if any) and then
 | `defaultValues` | `object` | `{}` | Initial contents of the shared values bag. |
 | `onValuesChange` | `(values) => void` | — | Observer for every `setValues` call. |
 | `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Vertical = side step-nav; horizontal = native StepIndicator above content. |
+| `navVariant` | `"sideNav" \| "list"` | `"sideNav"` | Vertical step nav style: native `SideNav` (falls back to `"list"` on SDKs without `SideNav`) or legacy Link list. |
+| `sideNavProps` | `object` | — | Spread onto the native `SideNav` when `navVariant="sideNav"` (e.g. `headingText`). |
 | `showStepNav` | `boolean` | `true` | Hide the nav entirely (footer still navigates). |
 | `allowJumpAhead` | `boolean` | `false` | Let users click any future step without completing prior ones. |
 | `showStepHeader` | `boolean` | `true` | Render the active step's title/description above its content. |

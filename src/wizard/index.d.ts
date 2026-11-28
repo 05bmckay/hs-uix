@@ -1,6 +1,15 @@
 import type { ReactNode } from "react";
 
 export type WizardOrientation = "vertical" | "horizontal";
+export type WizardNavVariant = "sideNav" | "list";
+
+export interface WizardSideNavProps {
+  headingText?: string;
+  "aria-label"?: string;
+  variant?: "default" | "on-dark";
+  divider?: boolean;
+  [key: string]: unknown;
+}
 
 export type WizardValues = Record<string, unknown>;
 
@@ -90,6 +99,10 @@ export interface WizardProps {
   navFlex?: number;
   /** Flex ratio of the vertical content column. */
   contentFlex?: number;
+  /** Vertical step-nav renderer: native SideNav (default on SDK 1.2+) or legacy Flex list. */
+  navVariant?: WizardNavVariant;
+  /** Extra props forwarded to the native SideNav when orientation="vertical" and navVariant="sideNav". */
+  sideNavProps?: WizardSideNavProps;
   /** Extra props for the native StepIndicator (horizontal orientation). */
   stepIndicatorProps?: WizardStepIndicatorProps;
 }

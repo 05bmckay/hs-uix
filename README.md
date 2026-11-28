@@ -38,7 +38,7 @@ HubSpot gives UI Extensions a strong primitive set. hs-uix turns those primitive
 npm install hs-uix
 ```
 
-`react >= 18` and `@hubspot/ui-extensions >= 0.14` are peer dependencies and are normally already present in a HubSpot UI Extensions project.
+`react >= 18` and `@hubspot/ui-extensions >= 0.14` are peer dependencies and are normally already present in a HubSpot UI Extensions project. Features introduced in `@hubspot/ui-extensions` 1.2.0 (`FileUpload`, `FileViewer`, `SideNav`, `Table.density`, `useRecord*` hooks, and `Illustration`) are supported with graceful fallbacks on older SDK versions.
 
 ## Start in 60 seconds
 
@@ -124,6 +124,7 @@ import {
 } from "hs-uix/common-components";
 
 import {
+  CrmAssociationsDataTable,
   CrmDataTable,
   CrmKanban,
   deriveCardFieldsFromColumns,
@@ -135,6 +136,7 @@ import {
   SafeDataTable,
   SafeEmptyState,
   SafeIcon,
+  SafeIllustration,
 } from "hs-uix/safe";
 ```
 

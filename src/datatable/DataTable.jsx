@@ -207,7 +207,7 @@
  *     { field: "status", label: "Status", editable: true, editType: "select",
  *       editOptions: [{ label: "Active", value: "active" }, ...] },
  *     { field: "amount", label: "Amount", editable: true, editType: "currency",
- *       editProps: { currencyCode: "USD" } },
+ *       editProps: { currency: "USD" } },
  *   ]}
  *   onRowEdit={(row, field, newValue) => save(row.id, field, newValue)}
  *   onRowEditInput={(row, field, draftValue) => validateDraft(row, field, draftValue)}
@@ -543,6 +543,7 @@ export const DataTable = ({
   // Table appearance
   bordered = true,              // show table borders
   flush = true,                 // remove bottom margin
+  density = "default",          // native Table row density: default, condensed, or compact
   scrollable = false,           // allow horizontal overflow with scrollbar
 
   // Sorting
@@ -1230,11 +1231,13 @@ export const DataTable = ({
       case "textarea":
         return <TextArea {...extra} name={fieldName} label="" value={editValue ?? ""} onChange={commit} onBlur={exitEdit} {...validationProps} onInput={handleInput} />;
       case "number":
-        return <NumberInput {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} onInput={handleInput} />;
-      case "currency":
-        return <CurrencyInput currencyCode="USD" {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} onInput={handleInput} />;
+        return <NumberInput {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
+      case "currency": {
+        const { currencyCode, currency, ...currencyExtra } = extra;
+        return <CurrencyInput currency={currency ?? currencyCode ?? "USD"} {...currencyExtra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
+      }
       case "stepper":
-        return <StepperInput {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} onInput={handleInput} />;
+        return <StepperInput {...extra} name={fieldName} label="" value={editValue} onChange={commit} onBlur={exitEdit} {...validationProps} />;
       case "select":
         return <Select variant="transparent" {...extra} name={fieldName} label="" value={editValue} onChange={commit} options={resolveEditOptions(col, data)} />;
       case "multiselect":
@@ -1335,11 +1338,13 @@ export const DataTable = ({
       case "textarea":
         return <TextArea {...extra} name={fieldName} label="" value={value ?? ""} onChange={fire} {...validationProps} onInput={emitInput} />;
       case "number":
-        return <NumberInput {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} onInput={emitInput} />;
-      case "currency":
-        return <CurrencyInput currencyCode="USD" {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} onInput={emitInput} />;
+        return <NumberInput {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
+      case "currency": {
+        const { currencyCode, currency, ...currencyExtra } = extra;
+        return <CurrencyInput currency={currency ?? currencyCode ?? "USD"} {...currencyExtra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
+      }
       case "stepper":
-        return <StepperInput {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} onInput={emitInput} />;
+        return <StepperInput {...extra} name={fieldName} label="" value={value} onChange={fire} {...validationProps} />;
       case "select":
         return <Select {...extra} name={fieldName} label="" value={value} onChange={fire} options={resolveEditOptions(col, data)} />;
       case "multiselect":
@@ -1630,6 +1635,7 @@ export const DataTable = ({
         <Table
           bordered={bordered}
           flush={flush}
+          density={density}
           paginated={pageCount > 1}
           page={activePage}
           pageCount={pageCount}
@@ -1664,7 +1670,7 @@ export const DataTable = ({
                 const headerContent = col.description ? (
                   <>
                     {col.label}{" "}
-                    <Link inline={true} variant="dark" overlay={<Tooltip>{col.description}</Tooltip>}>
+                    <Link variant="dark" overlay={<Tooltip>{col.description}</Tooltip>}>
                       <Icon name="info" screenReaderText={typeof col.description === "string" ? col.description : undefined} />
                     </Link>
                   </>

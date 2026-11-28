@@ -11,6 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as HubSpot from "@hubspot/ui-extensions";
 import {
   Alert,
   Box,
@@ -104,6 +105,8 @@ export const Wizard = ({
   renderFooter,
   navFlex = 1,
   contentFlex = 3,
+  navVariant = "sideNav",
+  sideNavProps,
   stepIndicatorProps,
 }) => {
   const labels = { ...DEFAULT_LABELS, ...labelOverrides };
@@ -199,7 +202,42 @@ export const Wizard = ({
   const isLast = currentIndex === steps.length - 1;
 
   // ── Step nav ──────────────────────────────────────────────────────────────
-  const verticalNav = (
+  const SideNavComp = HubSpot.SideNav;
+  const SideNavItemComp = HubSpot.SideNavItem;
+  const useSideNav = navVariant === "sideNav" && SideNavComp && SideNavItemComp;
+
+  const verticalNav = useSideNav ? (
+    <SideNavComp
+      value={currentStep.id}
+      aria-label="Steps"
+      {...(sideNavProps || {})}
+    >
+      {steps.map((s, i) => {
+        const status = getStepStatus(steps, i, { currentIndex, completedIds });
+        const reachable = isStepReachable(steps, i, {
+          currentIndex,
+          completedIds,
+          allowJumpAhead,
+        });
+        const isCurrent = i === currentIndex;
+        const stepTitle = typeof s.title === "string" ? s.title : String(s.title ?? s.id);
+        return (
+          <SideNavItemComp
+            key={s.id}
+            value={s.id}
+            title={stepTitle}
+            active={isCurrent}
+            disabled={!reachable && !isCurrent}
+            statusDot={status === "complete" ? "success" : isCurrent ? "info" : "default"}
+            count={s.optional ? labels.optional : undefined}
+            onClick={() => {
+              if (reachable && !isCurrent) goTo(i);
+            }}
+          />
+        );
+      })}
+    </SideNavComp>
+  ) : (
     <Flex direction="column" gap="sm">
       {steps.map((s, i) => {
         const status = getStepStatus(steps, i, { currentIndex, completedIds });

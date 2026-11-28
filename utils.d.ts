@@ -91,17 +91,28 @@ export interface StatusTagSortComparatorOptions extends AutoStatusTagOptions {
 export declare function createStatusTagSortComparator(
   options?: StatusTagSortComparatorOptions
 ): (aValue: unknown, bValue: unknown) => number;
+export declare function normalizeUnifiedFormat(format?: Record<string, unknown>): Record<string, unknown> | undefined;
 export declare function buildCrmSearchConfig(params?: CrmSearchParams, options?: CrmSearchConfigOptions): Record<string, unknown>;
+export declare function buildRecordSearchConfig(params?: CrmSearchParams, options?: CrmSearchConfigOptions): Record<string, unknown>;
 export declare function normalizeCrmSearchRecord<Row = Record<string, unknown>>(record: unknown, options?: CrmSearchNormalizeOptions<Row>): Row;
 export declare function normalizeCrmSearchRows<Row = Record<string, unknown>>(response: unknown, options?: CrmSearchNormalizeOptions<Row>): Row[];
+export declare function useRecordSearchDataSource<Row = Record<string, unknown>>(params?: CrmSearchParams, options?: CrmSearchConfigOptions<Row>): CrmSearchDataSource<Row>;
 export declare function useCrmSearchDataSource<Row = Record<string, unknown>>(params?: CrmSearchParams, options?: CrmSearchConfigOptions<Row>): CrmSearchDataSource<Row>;
 export declare function crmSearchResultToOption<Row = Record<string, unknown>>(row: Row, options?: CrmSearchOptionOptions<Row>): BuiltOption;
+export declare function useRecordSearchOptions<Row = Record<string, unknown>>(params?: CrmSearchParams, options?: CrmSearchConfigOptions<Row> & CrmSearchOptionOptions<Row>): CrmSearchOptionsDataSource<Row>;
 export declare function useCrmSearchOptions<Row = Record<string, unknown>>(params?: CrmSearchParams, options?: CrmSearchConfigOptions<Row> & CrmSearchOptionOptions<Row>): CrmSearchOptionsDataSource<Row>;
 export declare function makeCrmSearchSelectField<Field = Record<string, unknown>>(field: Field, searchOptions: { options?: BuiltOption[]; loading?: boolean; isLoading?: boolean }): Field & CrmSearchFormField;
 export declare function makeCrmSearchMultiSelectField<Field = Record<string, unknown>>(field: Field, searchOptions: { options?: BuiltOption[]; loading?: boolean; isLoading?: boolean }): Field & CrmSearchFormField;
 export declare function resolveCrmObjectType(objectType: string): string;
 export declare const CrmDataTable: ComponentType<CrmDataTableProps>;
 export declare const CrmKanban: ComponentType<CrmKanbanProps>;
+export declare function normalizeCrmAssociationRecord<Row = Record<string, unknown>>(record: unknown, options?: CrmSearchNormalizeOptions<Row>): Row;
+export declare function normalizeCrmAssociationRows<Row = Record<string, unknown>>(response: unknown, options?: CrmSearchNormalizeOptions<Row>): Row[];
+export declare function useRecordPropertiesDataSource(options: CrmRecordPropertiesDataSourceOptions): CrmRecordPropertiesDataSource;
+export declare function useCurrentRecordPropertiesDataSource(options: CrmCurrentRecordPropertiesDataSourceOptions): CrmRecordPropertiesDataSource;
+export declare function useRecordAssociationsDataSource<Row = Record<string, unknown>>(options: CrmRecordAssociationsDataSourceOptions<Row>): CrmRecordAssociationsDataSource<Row>;
+export declare function useCurrentRecordAssociationsDataSource<Row = Record<string, unknown>>(options: CrmCurrentRecordAssociationsDataSourceOptions<Row>): CrmRecordAssociationsDataSource<Row>;
+export declare const CrmAssociationsDataTable: ComponentType<CrmAssociationsDataTableProps>;
 export interface FormatCurrencyCompactOptions extends Intl.NumberFormatOptions {
   locale?: string;
   currency?: string;
@@ -113,6 +124,7 @@ export interface CrmSearchParams {
   search?: string;
   filters?: Record<string, unknown>;
   sort?: unknown;
+  pageSize?: number;
   pageLength?: number;
   [key: string]: unknown;
 }
@@ -123,6 +135,7 @@ export interface CrmSearchConfigOptions<Row = Record<string, unknown>> {
   query?: string;
   filterGroups?: Array<{ filters: Array<Record<string, unknown>> }>;
   sorts?: Array<Record<string, unknown>>;
+  pageSize?: number;
   pageLength?: number;
   propertyMap?: Record<string, string>;
   filterMap?: (filters: Record<string, unknown>, params: CrmSearchParams) => Array<{ filters: Array<Record<string, unknown>> }> | undefined;
@@ -175,6 +188,7 @@ export interface CrmSearchDataSource<Row = Record<string, unknown>> {
   isLoading: boolean;
   error: string | boolean;
   totalCount: number;
+  refetch?: () => Promise<void>;
   rowIdField: string;
 }
 
@@ -188,8 +202,99 @@ export interface CrmSearchFormField<Field = Record<string, unknown>> extends Rec
   loading?: boolean;
 }
 
+export type CrmObjectTypeInput =
+  | "contact"
+  | "contacts"
+  | "company"
+  | "companies"
+  | "deal"
+  | "deals"
+  | "ticket"
+  | "tickets"
+  | "0-1"
+  | "0-2"
+  | "0-3"
+  | "0-5"
+  | (string & {});
+
+export interface CrmRecordPropertiesDataSourceOptions {
+  objectType: CrmObjectTypeInput;
+  recordId: number;
+  properties: string[];
+  format?: Record<string, unknown>;
+}
+
+export interface CrmCurrentRecordPropertiesDataSourceOptions {
+  properties: string[];
+  format?: Record<string, unknown>;
+}
+
+export interface CrmRecordPropertiesDataSource {
+  properties: Record<string, string | null>;
+  data: Record<string, string | null>;
+  response: unknown;
+  loading: boolean;
+  isLoading: boolean;
+  isRefetching: boolean;
+  error: string | boolean;
+  refetch?: () => Promise<void>;
+}
+
+export interface CrmCurrentRecordAssociationsDataSourceOptions<Row = Record<string, unknown>> {
+  toObjectType: CrmObjectTypeInput;
+  properties?: string[];
+  pageSize?: number;
+  pageLength?: number;
+  format?: Record<string, unknown>;
+  row?: CrmSearchNormalizeOptions<Row>;
+  rowIdField?: string;
+  mapResponse?: (response: unknown) => Row[];
+  loading?: boolean | ((response: unknown) => boolean);
+  error?: string | boolean | ((response: unknown) => string | boolean);
+}
+
+export interface CrmRecordAssociationsDataSourceOptions<Row = Record<string, unknown>>
+  extends CrmCurrentRecordAssociationsDataSourceOptions<Row> {
+  fromObjectType: CrmObjectTypeInput;
+  fromRecordId: number;
+}
+
+export interface CrmRecordAssociationsDataSource<Row = Record<string, unknown>> {
+  data: Row[];
+  rows: Row[];
+  response: unknown;
+  pagination?: CrmSearchPagination;
+  hasMore: boolean;
+  loading: boolean;
+  isLoading: boolean;
+  isRefetching: boolean;
+  error: string | boolean;
+  refetch?: () => Promise<void>;
+  rowIdField: string;
+}
+
+export interface CrmAssociationsDataTableProps<Row = Record<string, unknown>>
+  extends Omit<DataTableProps<Row>, "data" | "loading" | "error" | "columns" | "searchValue" | "onParamsChange" | "totalCount" | "clientTotalCount"> {
+  /** Target associated CRM object type ("contact", "company", "deal", "ticket", or type ID). */
+  toObjectType: CrmObjectTypeInput;
+  /** Optional source object type (paired with `fromRecordId` to query any record via `useRecordAssociations`). */
+  fromObjectType?: CrmObjectTypeInput;
+  /** Optional source record ID (paired with `fromObjectType` to query any record; omit for current CRM record). */
+  fromRecordId?: number;
+  properties?: string[];
+  columns?: DataTableColumn<Row>[];
+  pageLength?: number;
+  filters?: DataTableProps<Row>["filters"];
+  autoFilters?: boolean | string[] | { fields?: string[] };
+  autoFilterMaxOptions?: number;
+  searchFields?: string[];
+  format?: Record<string, unknown>;
+  mapRecord?: (record: unknown) => Row;
+  dataTableProps?: Partial<DataTableProps<Row>>;
+}
+
 export interface CrmDataTableProps<Row = Record<string, unknown>> extends Omit<DataTableProps<Row>, "data" | "loading" | "error" | "columns" | "searchValue" | "onParamsChange" | "totalCount" | "clientTotalCount"> {
-  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | string;
+  objectType: CrmObjectTypeInput;
   properties?: string[];
   columns?: DataTableColumn<Row>[];
   pageLength?: number;
@@ -208,7 +313,7 @@ export interface CrmDataTableProps<Row = Record<string, unknown>> extends Omit<D
 
 export interface CrmKanbanProps<Row = Record<string, unknown>>
   extends Omit<KanbanProps<Row>, "data" | "loading" | "error" | "stages" | "groupBy" | "searchValue" | "filterValues" | "onParamsChange"> {
-  objectType: "contact" | "contacts" | "company" | "companies" | "deal" | "deals" | string;
+  objectType: CrmObjectTypeInput;
   properties?: string[];
   groupBy: KanbanProps<Row>["groupBy"];
   /** Pass for real pipeline labels; auto-derived from the batch when omitted. */

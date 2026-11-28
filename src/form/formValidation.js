@@ -93,6 +93,9 @@ export const runDefaultFieldValidator = (value, field, allValues) => {
       if (hasTime && !isTimeValueObject(value.time)) return `${errorPrefix} has an invalid time`;
       break;
     }
+    case "file":
+      if (!Array.isArray(value)) return `${errorPrefix} must be a list of files`;
+      break;
     case "repeater":
       if (!Array.isArray(value)) return `${errorPrefix} has invalid rows`;
       break;
@@ -159,8 +162,8 @@ export const collectAsyncValidatorPromises = (value, field, allValues, context) 
 export const runValidators = (value, field, allValues, fieldTypes, options = {}) => {
   const includeCustomValidators = options.includeCustomValidators !== false;
   const msg = options.messages || {};
-  // Display, CRM data, and fieldGroup fields have no direct validation
-  if (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList" || field.type === "fieldGroup") return null;
+  // Display, CRM data, FileViewer, and fieldGroup fields have no direct validation
+  if (field.type === "display" || field.type === "slot" || field.type === "crmPropertyList" || field.type === "crmAssociationPropertyList" || field.type === "fileViewer" || field.type === "fieldGroup") return null;
 
   // 1. Required (supports function form for conditional required)
   const isRequired = resolveRequired(field, allValues);
@@ -229,6 +232,16 @@ export const runValidators = (value, field, allValues, fieldTypes, options = {})
     }
     if (field.max && isTimeValueObject(field.max) && compareTimeValues(value, field.max) > 0) {
       return field.maxValidationMessage || "Time is too late";
+    }
+  }
+
+  if (field.type === "file" && Array.isArray(value)) {
+    if (typeof field.min === "number" && value.length < field.min) {
+      return field.minValidationMessage || `Must upload at least ${field.min} ${field.min === 1 ? "file" : "files"}`;
+    }
+    const maxFiles = typeof field.max === "number" ? field.max : typeof field.fileLimit === "number" ? field.fileLimit : null;
+    if (maxFiles != null && value.length > maxFiles) {
+      return field.maxValidationMessage || `Must upload no more than ${maxFiles} ${maxFiles === 1 ? "file" : "files"}`;
     }
   }
 
