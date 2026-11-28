@@ -6,6 +6,12 @@ export type DataTableColumnWidth = DataTableWidth | number;
 export type DataTableEditMode = "discrete" | "inline";
 export type DataTableFilterType = "select" | "multiselect" | "dateRange";
 export type DataTableDensity = "default" | "condensed" | "compact";
+/**
+ * How rows expand: `"icon"` adds a chevron toggle column, `"row"` makes the
+ * row's (non-editable) cell content toggle it, `"both"` does both. Unknown
+ * values fall back to `"icon"`.
+ */
+export type DataTableExpandOn = "icon" | "row" | "both";
 
 export interface DataTableDateValue {
   year: number;
@@ -78,6 +84,11 @@ export interface DataTableColumn<Row = Record<string, unknown>> {
   editType?: DataTableEditType;
   editOptions?: DataTableOption[];
   editValidate?: (value: unknown, row: Row) => true | string | undefined | null;
+  /**
+   * Extra props for the edit input. For `editType: "currency"`, pass the ISO
+   * 4217 code as `currency` (default `"USD"`); the v2 `currencyCode` alias is
+   * no longer read.
+   */
   editProps?: Record<string, unknown>;
   renderCell?: (value: unknown, row: Row) => ReactNode;
   footer?: ReactNode | ((rows: Row[]) => ReactNode);
@@ -230,6 +241,24 @@ export interface DataTableProps<Row = Record<string, unknown>, Id = string | num
 
   rowActions?: DataTableRowAction<Row>[] | ((row: Row) => DataTableRowAction<Row>[]);
   hideRowActionsWhenSelectionActive?: boolean;
+
+  /**
+   * Enables expandable detail rows. The returned content renders in a row
+   * directly under its data row, spanning the data and row-action columns.
+   * Rows are keyed by `rowIdField`; rows without an id cannot expand.
+   * Expansion uses column-based rendering, so `renderRow` is ignored.
+   */
+  renderExpandedRow?: (row: Row) => ReactNode;
+  /** Controlled expansion state — ids of the expanded rows. */
+  expandedRowIds?: Id[];
+  /** Uncontrolled initial expansion state. */
+  defaultExpandedRowIds?: Id[];
+  /** Called with the next expanded-id array on every toggle (controlled and uncontrolled). */
+  onExpandedRowsChange?: (expandedRowIds: Id[]) => void;
+  /** Toggle affordance. Default `"icon"`. */
+  expandOn?: DataTableExpandOn;
+  /** Accordion mode — expanding a row collapses the others. Default `false`. */
+  expandSingle?: boolean;
 
   editMode?: DataTableEditMode;
   editingRowId?: Id;

@@ -10,6 +10,8 @@
 // testable without mounting anything.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { nodeTextOr } from "../common-components/nodeText.js";
+
 /**
  * Normalize a raw `steps` prop into a safe array. Drops nullish entries and
  * guarantees every step has a stable string `id` (falls back to `step-<i>`).
@@ -141,12 +143,13 @@ export const getCompletionPercent = (steps, completedIds) => {
 };
 
 /**
- * Titles for the native StepIndicator's `stepNames` (falls back to the
- * step id when a step has no title).
+ * String labels for the native StepIndicator / SideNavItem (which only accept
+ * strings): ReactNode titles are flattened to their text, falling back to
+ * the step id when a step has no textual title.
  */
 export const getStepNames = (steps) => {
   if (!Array.isArray(steps)) return [];
-  return steps.map((step) => (step.title != null ? String(step.title) : step.id));
+  return steps.map((step) => nodeTextOr(step.title, step.id));
 };
 
 /**

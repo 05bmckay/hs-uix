@@ -607,6 +607,89 @@ Also exports `HS_DATE_DIRECTION_LABELS` (`{ asc: "Ascending", desc: "Descending"
 
 ---
 
+## Skeleton
+
+Loading placeholders that hold the **shape** of incoming content so layouts don't jump when data lands. There is no native skeleton primitive (and no custom CSS), so each placeholder is a gray rounded-rect SVG drawn through the native `<Image>`. Graduated from `hs-uix/experimental` in v3.0.
+
+```jsx
+import {
+  Skeleton,
+  SkeletonText,
+  SkeletonBox,
+  SkeletonCircle,
+  SkeletonTable,
+} from "hs-uix/common-components";
+```
+
+### Wrapper mode — wrap content, pass `loading`
+
+```jsx
+<Skeleton loading={isLoading}>
+  <DataTable data={rows} columns={COLUMNS} pageSize={10} />
+</Skeleton>
+// while loading → a 10-row × COLUMNS.length table placeholder; children never render
+```
+
+While `loading` is true the children are **not rendered** — each child element's component name and props pick a same-footprint placeholder:
+
+| Child | Placeholder | Sized from |
+|---|---|---|
+| `DataTable` / `CrmDataTable` / `CrmAssociationsDataTable` / native `Table` | table rows | `columns.length` / `properties.length`, `pageSize` |
+| `Kanban` / `CrmKanban` | board lanes of cards | `stages.length` |
+| `Feed`, `FileViewer`, `SideNav` | avatar + text list | `pageSize` / ids / children |
+| `FormBuilder` / native `Form` / `SettingsView` | label + input rows | `fields.length` / children |
+| `KeyValueList` / `DescriptionList` / `CrmPropertyList` | label/value pairs | items / children / properties |
+| native `Statistics`, `CrmMetricBar`, `CrmStatistics` | metric blocks | children / `metrics` |
+| `MasterDetailPage`, `SettingsPage` (with sections) | side nav + workspace | `items` / `sections` |
+| `BulkActionRunner` | preview table | `previewColumns`, `previewPageSize` |
+| charts, `CrmChart`, `Calendar`, `Tile` / `Card`, images | block | `height` |
+| field inputs, `Button` / `Tag` / `StatusTag`, `PageHeader` | input row / pill | — |
+| `Text` / `Heading` / anything else | text lines | `lines` (default 3) |
+
+Overrides: `variant` replaces the inferred shape, `rows` / `columns` / `lines` / `height` refine it, and `skeleton={…}` supplies your own placeholder node(s) instead of inference.
+
+Inference reads component names: native components are remote string types, hs-uix components set `displayName`, and native compound components (`PageHeader`, `PageBreadcrumbs`) are matched by identity. If you wrap a component in your own HOC, give the wrapper a `displayName` matching the inner component — or pass `variant` explicitly — otherwise it falls back to a text block.
+
+### Static helpers
+
+```jsx
+{loading ? <SkeletonText lines={3} width="md" /> : <Text>{description}</Text>}
+
+<Flex direction="row" gap="sm" align="center">
+  <SkeletonCircle size={32} />
+  <SkeletonText lines={2} width="sm" height={10} gap={6} />
+</Flex>
+
+<SkeletonBox width="lg" height={160} />
+<SkeletonTable rows={5} columns={4} />
+<Skeleton variant="board" columns={3} />
+```
+
+### Props
+
+| Prop | Type | Default | Notes |
+|---|---|---|---|
+| `loading` | `boolean` | `false` | Wrapper mode gate. |
+| `skeleton` | `ReactNode` | — | Wrapper mode: custom placeholder; skips inference. |
+| `variant` | `"text" \| "box" \| "circle" \| "table" \| "board" \| "list" \| "form" \| "keyvalue" \| "stats" \| "input" \| "chip" \| "block" \| "split"` | `"text"` | Static shape, or the inference override. |
+| `width` | `number \| "sm" \| "md" \| "lg"` | `"md"` | Tokens are 120 / 240 / 360 px. |
+| `height` | `number` | varies | Line height (text, 12), block height (box, 96), diameter (circle, 40). |
+| `lines` / `rows` / `columns` | `number` | varies | Text lines / composite rows / box cells or composite columns. |
+| `lastLineWidth` | `number \| token` | `0.6` | Final line width: (0, 1] = fraction, > 1 = px. |
+| `gap` / `radius` / `columnGap` / `fill` | — | `8` / `3` / `16` / skeleton gray | Primitive styling. |
+| `alt` | `string` | `"Loading"` | Accessible label. |
+| `href` / `onClick` / `testId` | — | — | Forwarded to the native `<Image>` (primitive variants only). |
+
+`SkeletonText` (`lines` 3), `SkeletonBox` (`height` 96), and `SkeletonCircle` (`size` 40) are presets of the same props. `SkeletonTable` takes `rows`, `columns`, `width` (`"lg"`), `rowHeight` (16), `columnGap`, `gap` (Flex token), `radius`, `fill`, `alt`, and `align` / `alignSelf` / `testId` for its wrapping `Flex`.
+
+### Accessibility & layout
+
+- Composite placeholders label only their **first** image; the rest are decorative (`alt=""`), so screen readers hear one "Loading" per placeholder instead of one per bar. Give wrappers a specific `alt` (e.g. `"Loading deals"`).
+- Placeholders have fixed intrinsic widths (max 360px for `"lg"`), so they never overflow a ~400px CRM card. Use `width="sm"` inside narrow columns.
+- `makeSkeletonDataUri` and `SKELETON_WIDTH_TOKENS` remain low-level exports of `hs-uix/experimental`.
+
+---
+
 ## Style constants (svgDefaults)
 
 Raw style tokens used internally by `StyledText` and `AvatarStack` so they match the rest of HubSpot's UI. Exported so consumers can reuse them when composing their own SVG/data-URI visuals.
