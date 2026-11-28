@@ -83,6 +83,7 @@
     "build": "tsup",
     "build:icons": "node scripts/build-icons.mjs",
     "test": "vitest run",
+    "test:types": "tsd",
     "test:watch": "vitest",
     "dev": "tsup --watch",
     "link:demos": "npm link && cd ../hs-uix-demos/src/app/pages && npm link hs-uix",
@@ -93,13 +94,20 @@
     "release:minor": "npm version minor && npm publish && git push origin main --tags",
     "release:major": "npm version major && npm publish && git push origin main --tags"
   },
+  "engines": {
+    "node": ">=20"
+  },
+  "tsd": {
+    "directory": "test-d"
+  },
   "peerDependencies": {
-    "@hubspot/ui-extensions": ">=0.14.0",
+    "@hubspot/ui-extensions": ">=1.2.0",
     "react": ">=18.0.0"
   },
   "devDependencies": {
     "@hubspot/ui-extensions": "^1.2.0",
     "react": "^18.0.0",
+    "tsd": "^0.33.0",
     "tsup": "^8.0.0",
     "typescript": "^5.9.3",
     "vitest": "^2.1.9"
