@@ -1,6 +1,6 @@
 {
   "name": "hs-uix",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "description": "Native React components for every HubSpot UI Extensions surface: CRM cards, App Pages, App Settings, and bulk actions. DataTable, FormBuilder, Kanban, Calendar, Feed, FilterBuilder, Wizard, and live CRM data.",
   "license": "MIT",
   "main": "./dist/index.js",
