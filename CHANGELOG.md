@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.0 — 2026-11-28
+
+### Added
+
+- **`SafeScoreCircle`** (`hs-uix/safe` and root `hs-uix`): drop-in wrapper around HubSpot's native `ScoreCircle` that silently coerces numeric CRM strings (`"84"`), falls back cleanly on `null` / `undefined` / `""` (`fallback`, default `0`), clamps out-of-range numbers to `0..100` with a one-time warning, and falls back with a warning on `NaN` or non-numeric values.
+- **`ExpandableSection`** (`hs-uix/experimental`): height-clamped container built on HubSpot's experimental `ExpandableText` (`maxHeight`, `expandLabel`, `collapseLabel`, optional controlled `expanded`, `title` / `description`, and `container="tile"` framing) for clamping rich JSX blocks, long feed bodies, or tall card sections.
+- **Pre-aggregated `rows` support on `CrmChart` and `CrmMetricBar`** (`hs-uix/experimental`): pass `rows` (plus optional `labels`, `loading`, `error`) to render native charts and KPI bars without firing `useRecordAggregation` — useful for Free/Starter portals or `useRecordSearch`-derived summaries.
+
+### Fixed
+
+- **`CrmChart` pie charts (`type="pie"`):** `showDataLabels` now defaults to `false` (still overridable via `showDataLabels={true}`), preventing HubSpot's SVG pie chart from clipping wide left-edge callout labels alongside the legend.
+
 ## 3.0.0 — 2026-11-28
 
 hs-uix v3 is the complete native component layer for every HubSpot UI Extensions
