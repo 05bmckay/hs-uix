@@ -22,7 +22,7 @@ safe degrades plus a **one-time** `console.warn`. They were battle-tested in
 [hs-uix-studio](https://github.com/05bmckay/hs-uix-studio)'s renderer, where
 LLM-generated UIs hit every one of these traps constantly.
 
-![Safe wrappers repairing an invalid icon and falling back from an invalid EmptyState image](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/safe/assets/showcase-safe-wrappers.jpg)
+![Safe wrappers repairing an invalid icon and falling back from an invalid EmptyState image](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/safe/assets/showcase-safe-wrappers.png)
 
 ## Quick Start
 
@@ -30,7 +30,7 @@ LLM-generated UIs hit every one of these traps constantly.
 import {
   SafeIcon,         // bad name → alias repair, else red xCircle placeholder
   SafeEmptyState,   // bad imageName → known alias or "components", not a throw
-  SafeIllustration, // bad name → alias repair or "emptyState", defaults missing alt
+  SafeIllustration, // bad name → alias repair or "emptyStateCharts", defaults missing alt
   SafeDataTable,    // data/columns/… undefined → [] (empty table, not a blank page)
 } from "hs-uix/safe";
 
@@ -48,7 +48,7 @@ import {
 |---|---|---|
 | `SafeIcon` | `name` | Valid → native pass-through. Known alias (`duplicate`→`copy`, `alert`→`warning`, `trash`→`delete`, …) → repaired with one-time warn. Unknown → alert-colored `xCircle` placeholder with `screenReaderText="Invalid icon: <name>"`. |
 | `SafeEmptyState` | `imageName` | `null`/valid → pass-through. Known alias (`new-project`→`components`, …) or unknown → falls back (default `"components"`) instead of throwing. |
-| `SafeIllustration` | `name`, `alt` | Valid → native pass-through. Known alias (`empty-state`→`emptyState`, `components`→`buildingBlocks`, …) or unknown → falls back (default `"emptyState"`). Missing `alt` defaults to `""`. |
+| `SafeIllustration` | `name`, `alt` | Valid → native pass-through. Known alias (`new-project`/`empty`→`emptyStateCharts`, `components`→`object`, `error`→`errorGeneral`, `loading`→`errorHourglass`, …) → repaired. Unknown → falls back to `"emptyStateCharts"`. Missing `alt` defaults to `""`. |
 | `SafeStatisticsTrend` | `direction` | Valid / non-string → pass-through. Alias (`increasing`, `up`, `positive`, …) → repaired. Unknown string → `"increase"`. |
 
 ### Array-coercing wrappers
@@ -69,6 +69,9 @@ empty state renders instead of the page blanking. Refs forward through, so
 | `SafeFeed` | `items`, `fields` |
 | `SafeCalendar` | `events` |
 | `SafeCrmKanban` | `cardFields` |
+
+`SafeCrmDataTable`, `SafeCrmAssociationsDataTable`, and `SafeCrmKanban` wrap the
+[`hs-uix/crm`](../crm/README.md) components.
 
 `SafeCrmDataTable.columns`, `SafeCrmAssociationsDataTable.columns`, and `SafeCrmKanban.stages` are different: those
 props **auto-derive when omitted** (columns from CRM properties, stages from
@@ -99,6 +102,7 @@ The validation data is exported for building your own linting/repair layers
 | `ILLUSTRATION_NAMES` / `ILLUSTRATION_NAME_ALIASES` | valid `<Illustration>` `name` values (39 names) + repairs |
 | `TREND_DIRECTIONS` / `TREND_DIRECTION_ALIASES` | valid `direction` values + repairs |
 | `SAFE_ARRAY_PROPS` | required collection props per component |
+| `SAFE_DERIVE_PROPS` | props that auto-derive when omitted (passed through, never coerced to `[]`) |
 
 ### Warnings
 
@@ -116,3 +120,12 @@ table logs one line, not fifty). `resetSafeWarnings()` clears the dedup memory
 
 If your props are static and hand-written, the natives are fine — these
 wrappers add one function call per render and nothing else.
+
+## Upgrading from v2
+
+- **`SafePopover` is removed.** v2 always rendered it as a native Modal. Use
+  `Modal` from `@hubspot/ui-extensions` inside a `Button` `overlay`. See
+  [MIGRATING.md](../../MIGRATING.md#8-calendar-and-hs-uixsafe).
+- **`SafeCrm*` wrappers** now wrap the `hs-uix/crm` components, so their props follow
+  v3 CRM naming (`pageSize` for records per request, `tablePageSize` for rows per
+  table page).

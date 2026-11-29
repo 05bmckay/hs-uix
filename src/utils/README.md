@@ -6,7 +6,9 @@
 
 [← All hs-uix components](../../README.md)
 
-Pure helper functions for formatting, mapping, guards, and lightweight data transformations.
+Pure, non-JSX helper functions for formatting, mapping, guards, collection queries, and lightweight data transformations. Nothing in `hs-uix/utils` renders UI or calls a HubSpot hook.
+
+> **Moved in v3:** the CRM-bound components and hooks (`CrmDataTable`, `CrmKanban`, `CrmAssociationsDataTable`, `useRecord*DataSource`, `useRecordSearchOptions`, `buildRecordSearchConfig`, CRM normalizers, `makeCrmSearch*Field`) now live in [`hs-uix/crm`](../crm/README.md).
 
 ## Current modules
 
@@ -17,8 +19,6 @@ Pure helper functions for formatting, mapping, guards, and lightweight data tran
 - `tagVariants.js` — map free-form status strings to semantic tag variants, plus sort comparators keyed by variant
 - `viewAdapters.js` — shape transforms between DataTable columns and Kanban cardFields (power a single "same data, different view" toggle)
 - `query.js` — shared collection query helpers: empty filter values, filter reset, active-filter chips, filtering, and search
-- `crmSearchAdapters.js` — CRM-bound data components (`CrmDataTable`, `CrmKanban`) plus `useRecordSearch` / `useCrmSearch` hooks and config builders behind them
-- `crmRecordAdapters.js` — `CrmAssociationsDataTable` plus adapters for HubSpot 1.2.0's `useRecordProperties`, `useRecordPropertiesCurrent`, `useRecordAssociations`, and `useRecordAssociationsCurrent` hooks
 - `applyPatches.js` — RFC 6902 JSON Patch applier (add/replace/remove/move/copy) with structural sharing, built for streaming-UI flows
 
 ## Purpose
@@ -57,23 +57,15 @@ import {
   buildActiveFilterChips,
   resetFilterValues,
   getEmptyFilterValues,
+  getEmptyFilterValue,
+  isFilterActive,
   filterRows,
   searchRows,
-  // crmSearchAdapters
-  CrmDataTable,
-  CrmKanban,
-  useRecordSearchDataSource,
-  useRecordSearchOptions,
-  useCrmSearchDataSource,
-  useCrmSearchOptions,
-  makeCrmSearchSelectField,
-  makeCrmSearchMultiSelectField,
-  // crmRecordAdapters
-  CrmAssociationsDataTable,
-  useRecordPropertiesDataSource,
-  useCurrentRecordPropertiesDataSource,
-  useRecordAssociationsDataSource,
-  useCurrentRecordAssociationsDataSource,
+  formatDateChip,
+  dateToTimestamp,
+  toStableKey,
+  // applyPatches
+  applyPatches,
 } from "hs-uix/utils";
 ```
 
@@ -421,139 +413,42 @@ const visibleRows = searchRows(
 
 ### `getEmptyFilterValues(filters, opts?)`
 
-Builds a `{ [filter.name]: emptyValue }` object from a filter config list. Defaults are `""` for select filters, `[]` for multiselect, and `{ from: null, to: null }` for date ranges. A filter-level `emptyValue` overrides the select default; pass `getEmptyValue` for broader custom dialects such as Feed's legacy `"all"` empty select value.
+Builds a `{ [filter.name]: emptyValue }` object from a filter config list. Defaults are `""` for select filters, `[]` for multiselect, and `{ from: null, to: null }` for date ranges. A filter-level `emptyValue` overrides the select default; pass `opts.getEmptyValue(filter)` for a custom dialect. `getEmptyFilterValue(filter)` returns the value for a single filter.
 
 ### `resetFilterValues(filters, values, key, opts?)`
 
-Returns a new values object with either one filter reset or all filters reset when `key === "all"`.
+Returns a new values object with either one filter reset or all filters reset when `key === "all"`. Options: `getEmptyValue(filter)`, and `fallbackEmptyValue` (default `""`) for keys not in `filters`.
 
 ### `buildActiveFilterChips(filters, values, opts?)`
 
-Returns `[{ key, label }]` descriptors for active filters. Supports select labels, multiselect joined labels, date range labels, custom active detection, and custom date formatting.
+Returns `[{ key, label }]` descriptors for active filters. Supports select labels, multiselect joined labels, date range labels, custom active detection, and custom date formatting. Options: `isFilterActive(filter, value)`, `formatDate(dateObj)`, `dateFromPrefix` (default `"from "`), `dateToPrefix` (default `"to "`), and `dateJoiner` (default `" "`).
+
+### `isFilterActive(filter, value)`
+
+Whether a filter currently constrains the data: a non-empty multiselect, a date range with `from` or `to`, or a select value that isn't its empty value.
 
 ### `filterRows(rows, filters, values)` / `searchRows(rows, term, fields, opts?)`
 
-Pure in-memory filtering/search helpers used by DataTable, Kanban, and Calendar. Feed intentionally keeps its own row pipeline because it supports path/accessor-based values and string-coercing equality.
+Pure in-memory filtering/search helpers used by DataTable, Kanban, and Calendar. `searchRows` accepts `{ fuzzy, fuzzyOptions }` to switch to Fuse.js matching. Feed intentionally keeps its own row pipeline because it supports path/accessor-based values and string-coercing equality; it shares the same `""` empty select value.
+
+### `formatDateChip(dateObj)` / `dateToTimestamp(dateObj)` / `toStableKey(value)`
+
+- `formatDateChip` formats a HubSpot `{ year, month, date }` value as `"Jan 5, 2026"` for chips.
+- `dateToTimestamp` converts the same shape to epoch ms at local midnight (`null` for empty).
+- `toStableKey` returns a `JSON.stringify` fingerprint (falling back to `String(value)`), used to detect query changes.
 
 ---
 
-## crmSearchAdapters.js
+## CRM adapters → `hs-uix/crm`
 
-CRM-bound data components and the search plumbing behind them. `CrmDataTable` and `CrmKanban` are the high-level entry points — point them at a CRM `objectType` + `properties` and you get a fully wired table or board with no manual data-source code.
+`CrmDataTable`, `CrmKanban`, `CrmAssociationsDataTable`, and the record search, property, and association hooks moved to [`hs-uix/crm`](../crm/README.md) in v3.0. The v2 aliases `useCrmSearchDataSource`, `useCrmSearchOptions`, and `buildCrmSearchConfig` are removed, and `pageLength` is now `pageSize`.
 
-### Pagination model
-
-By default both components **fetch one batch (`pageLength`, default 100) and do search / sort / filter / pagination client-side** — a single request, no refetch per interaction, and pagination "just works" via in-memory slicing. When the result set exceeds the batch they show a "first N of M" note rather than silently showing a partial view. Pass **`serverSide`** to force search/filter/sort to run as fresh CRM queries from the first render. A built-in sort translator maps the active column/board sort to CRM `sorts` (honoring `propertyMap`) in server-query mode, so you don't hand-write a `sortMap`.
-
-HubSpot fixed the `useCrmSearch().pagination.nextPage()` offset issue in platform `2026.03`; the lower-level hooks now also expose `pagination` / `hasMore` from the native response for custom views. `CrmDataTable` now uses that native cursor to lazy-load additional batches: with `pageLength={100}` and `pageSize={10}`, clicking table page 11 fetches the next CRM batch and appends it before rendering that page. `CrmKanban` exposes the same batch loading through its column `Load more` affordance when more CRM results are available.
-
-> Note: these are JSX components that live in `utils` because they're CRM-data adapters; the underlying `useCrmSearch*` hooks live here too.
-
-### `CrmDataTable`
-
-A `DataTable` bound to CRM search. Accepts all `DataTable` props except the data-source ones it manages for you (`data`, `loading`, `error`, `searchValue`, `onParamsChange`).
-
-```jsx
-import { CrmDataTable } from "hs-uix/utils";
-
-<CrmDataTable
-  objectType="deal"
-  properties={["dealname", "amount", "dealstage", "closedate"]}
-  columns={[
-    { field: "dealname", label: "Deal", sortable: true },
-    { field: "amount", label: "Amount", renderCell: (v) => formatCurrency(v) },
-    { field: "dealstage", label: "Stage" },
-  ]}
-  searchFields={["dealname"]}
-  autoFilters={["dealstage"]}
-/>
+```diff
+- import { CrmDataTable, useRecordSearchOptions } from "hs-uix/utils";
++ import { CrmDataTable, useRecordSearchOptions } from "hs-uix/crm";
 ```
 
-### `CrmKanban`
-
-The board analog of `CrmDataTable`. `stages` is optional — pass it for real pipeline labels, or let stages auto-derive from the batch (labelled via `stageLabels`).
-
-```jsx
-import { CrmKanban } from "hs-uix/utils";
-
-<CrmKanban
-  objectType="deal"
-  properties={["dealname", "amount", "dealstage"]}
-  groupBy="dealstage"
-  stageLabels={{ appointmentscheduled: "Appointment", qualifiedtobuy: "Qualified" }}
-  cardFields={[
-    { field: "dealname", placement: "title" },
-    { field: "amount", placement: "meta", render: (v) => formatCurrency(v) },
-  ]}
-/>
-```
-
-### Shared props
-
-| Prop | Type | Default | Description |
-| ---- | ---- | ------- | ----------- |
-| `objectType` | string | — | CRM object to query (`"contact"`, `"company"`, `"deal"`, `"ticket"`, or any object type id/name). |
-| `properties` | `string[]` | — | CRM properties to fetch. |
-| `pageLength` | number | `100` | Batch size fetched per query. |
-| `serverSide` | boolean | `false` | Force search/filter/sort to refetch from CRM instead of waiting until the first batch is capped. Table/board pagination stays client-side over loaded rows, and loads the next CRM cursor batch as needed. |
-| `autoFilters` | `boolean \| string[] \| { fields? }` | — | Auto-generate select filters from properties (optionally capped by `autoFilterMaxOptions`). |
-| `propertyMap` | `Record<string,string>` | — | Map your field names to CRM property names (used for sorts/filters). |
-| `filterMap` / `sortMap` | fn | — | Advanced overrides for translating filters/sorts to CRM config. |
-| `searchFields` | `string[]` | — | Fields the search box queries. |
-| `mapRecord` | `(record) => Row` | — | Customize how a raw CRM record becomes a row. |
-| `dataTableProps` / `kanbanProps` | object | — | Escape hatch to pass anything straight through to the underlying `DataTable` / `Kanban`. |
-
-`CrmKanban` additionally takes `groupBy` (required), `stages` (optional), and `stageLabels`.
-
-### Lower-level building blocks
-
-If you need to drive a custom view, the hooks and helpers are exported directly:
-
-- `useRecordSearchDataSource(params, options)` (also exported as `useCrmSearchDataSource`) — uses HubSpot's stable `useRecordSearch` on `@hubspot/ui-extensions >= 1.0` (falling back to `useCrmSearch` on older SDKs); returns `{ data, loading, error, totalCount, pagination, hasMore, refetch, ... }`.
-- `useRecordSearchOptions(params, options)` (also exported as `useCrmSearchOptions`) — CRM search shaped into `{ label, value }` options for a `Select`.
-- `buildRecordSearchConfig(params, options)` / `buildCrmSearchConfig(params, options)` — build the search request config (unified `format` + `pageSize` for `useRecordSearch`, legacy shape for `useCrmSearch`, both with a deterministic `hs_object_id` sort tiebreaker).
-- `normalizeUnifiedFormat(format)` — converts legacy `{ propertiesToFormat, formattingOptions }` or flat 1.2.0 `UnifiedFormattingOptions` into the unified format shape.
-- `normalizeCrmSearchRecord` / `normalizeCrmSearchRows` — flatten raw CRM responses into plain rows.
-- `crmSearchResultToOption` — map a single CRM record into an option.
-- `makeCrmSearchSelectField` / `makeCrmSearchMultiSelectField` — build FormBuilder field configs backed by CRM search.
-- `resolveCrmObjectType` — normalize object-type aliases (`"contact"` → `"0-1"`, `"company"` → `"0-2"`, `"deal"` → `"0-3"`, `"ticket"` → `"0-5"`, etc.).
-
----
-
-## crmRecordAdapters.js
-
-Adapters for HubSpot 1.2.0's stable record-property and record-association hooks (with automatic fallbacks to deprecated `useCrmProperties` / `useAssociations` on older SDKs).
-
-### `CrmAssociationsDataTable`
-
-A `DataTable` bound directly to associated CRM records. Omit `fromObjectType` / `fromRecordId` to query associations of the current CRM record (`useRecordAssociationsCurrent`), or pass both to query associations of any record (`useRecordAssociations`).
-
-```jsx
-import { CrmAssociationsDataTable } from "hs-uix/utils";
-
-// Associated deals for the current CRM record
-<CrmAssociationsDataTable
-  toObjectType="deal"
-  properties={["dealname", "amount", "dealstage"]}
-  searchFields={["dealname"]}
-/>
-
-// Associated contacts for a specific company record
-<CrmAssociationsDataTable
-  fromObjectType="company"
-  fromRecordId={companyId}
-  toObjectType="contact"
-  properties={["firstname", "lastname", "email"]}
-/>
-```
-
-### Record & association hooks
-
-- `useRecordPropertiesDataSource({ objectType, recordId, properties, format, skip })` — wraps `useRecordProperties` and returns `{ properties, record, loading, error, refetch, ... }`.
-- `useCurrentRecordPropertiesDataSource({ properties, format, skip })` — wraps `useRecordPropertiesCurrent` (falls back to `useCrmProperties` on `< 1.0` SDKs).
-- `useRecordAssociationsDataSource({ fromObjectType, fromRecordId, toObjectType, properties, ... })` — wraps `useRecordAssociations` and returns flattened `data` rows plus `loading`, `error`, `pagination`, `hasMore`, and `refetch`.
-- `useCurrentRecordAssociationsDataSource({ toObjectType, properties, ... })` — wraps `useRecordAssociationsCurrent` (falls back to `useAssociations` on `< 1.0` SDKs).
-- `normalizeCrmAssociationRecord` / `normalizeCrmAssociationRows` — flatten association records into plain table rows.
+See [MIGRATING.md](../../MIGRATING.md#2-subpath-moves).
 
 ---
 

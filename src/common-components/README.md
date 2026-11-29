@@ -6,9 +6,9 @@
 
 [← All hs-uix components](../../README.md)
 
-Reusable UI wrappers built on top of HubSpot UI Extensions primitives.
+Reusable UI wrappers built on top of HubSpot UI Extensions primitives: tags, avatars, icons, collection toolbars, date filters, key/value lists, and the `Skeleton` loading family.
 
-![A deal summary composed from SectionHeader, AutoStatusTag, AutoTag, AvatarStack, and KeyValueList](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/common-components/assets/showcase-overview.jpg)
+![A deal summary composed from SectionHeader, AutoStatusTag, AutoTag, AvatarStack, and KeyValueList](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/common-components/assets/showcase-overview.png)
 
 ## Current components
 
@@ -16,23 +16,24 @@ Reusable UI wrappers built on top of HubSpot UI Extensions primitives.
 - `AutoTag` — generic tag with inferred variant + display text
 - `AvatarStack` — overlapping circular avatars (letters or image URLs)
 - `Icon` — superset of HubSpot's native `<Icon>`: custom glyphs, any CSS color, pixel sizes
-- `CrmLookupSelect` — CRM-backed `Select` / `MultiSelect` with live, debounced search
-- `CrmRecordPicker` — multi-association record picker: search CRM records, select many, get ids AND records back, optional inline create
 - `CollectionToolbar`, `CollectionFilterControl`, `ActiveFilterChips`, `CollectionSortSelect`, `CollectionCount` — shared search/filter/sort/count primitives used by DataTable, Kanban, Feed, and Calendar
 - `DateRangePicker` — HubSpot-style date filter value control with preset, static-date, rolling, range, and presence operator layouts
 - `SectionHeader` — title + optional description row
 - `KeyValueList` — vertical list of label/value rows
 - `StyledText` — SVG-rendered text with rotation, custom colors, pill backgrounds
 - `Spinner` — animated unicode/braille loading indicator
+- `Skeleton`, `SkeletonText`, `SkeletonBox`, `SkeletonCircle`, `SkeletonTable` — shape-matched loading placeholders (graduated from `hs-uix/experimental` in v3.0)
+
+> **Moved in v3:** `CrmLookupSelect`, `CrmRecordPicker`, and the `recordPickerCore` helpers now live in [`hs-uix/crm`](../crm/README.md).
 
 Plus utilities + constants:
 
 - `makeAvatarStackDataUri`, `makeStyledTextDataUri`, `makeIconDataUri` — low-level builders that return `{ src, width, height }` for composing into larger SVGs
 - `ICONS`, `ICON_NAMES`, `NATIVE_ICON_NAME_LIST`, `svgToIconEntry` — the custom icon registry and helpers behind `Icon`
-- `SPINNERS`, `SPINNER_NAMES` — spinner presets and registry
+- `SPINNERS`, `SPINNER_NAMES`, `makeGrid`, `gridToBraille` — spinner presets, registry, and braille-frame helpers
 - `HS_DATE_PRESETS`, `HS_DATE_DIRECTION_LABELS` — HubSpot's native quick-date preset list
 - `presetToRange`, `toHsDateValue`, `compareHsDateValues`, `isValidDateRange`, `DATE_FILTER_OPERATORS`, `DATE_ROLLING_UNIT_OPTIONS`, `DATE_RANGE_CUSTOM_VALUE` — date-filter constants and math behind `DateRangePicker`
-- `HS_FONT_FAMILY`, `HS_TEXT_COLOR`, `HS_SUBTLE_BG`, `HS_MUTED_TEXT`, `HS_NEUTRAL_CHIP` — style constants matching native HubSpot CSS
+- `HS_FONT_FAMILY`, `HS_TEXT_COLOR`, `HS_SUBTLE_BG`, `HS_MUTED_TEXT`, `HS_NEUTRAL_CHIP`, `HS_TAG_*`, `SKELETON_FILL`, `DEFAULT_SVG_FONT_WEIGHT` — style constants matching native HubSpot 2026 CSS (see [Style constants](#style-constants-svgdefaults))
 
 ## Purpose
 
@@ -48,8 +49,6 @@ import {
   AutoTag,
   AvatarStack,
   Icon,
-  CrmLookupSelect,
-  CrmRecordPicker,
   CollectionToolbar,
   CollectionSortSelect,
   DateRangePicker,
@@ -57,6 +56,7 @@ import {
   KeyValueList,
   StyledText,
   Spinner,
+  Skeleton,
   HS_DATE_PRESETS,
 } from "hs-uix/common-components";
 ```
@@ -137,7 +137,7 @@ const activeChips = buildActiveFilterChips(filters, filterValues);
 }
 ```
 
-`CollectionFilterControl` also supports `includeAll`, `allValue`, `allLabel`, `fromLabel`, and `toLabel` for advanced cases. Prefer `emptyValue` for new filter configs; the library default is `""` for select filters. Feed keeps its legacy `"all"` empty value internally for compatibility, but custom shared configs should generally use `emptyValue: ""`.
+`CollectionFilterControl` also supports `includeAll`, `allValue`, `allLabel`, `fromLabel`, and `toLabel` for advanced cases. Prefer `emptyValue` for new filter configs. The default is `""` for select filters across DataTable, Kanban, Feed, and Calendar.
 
 ---
 
@@ -241,7 +241,7 @@ import { AvatarStack } from "hs-uix/common-components";
 | ---- | ---- | ------- | ----------- |
 | `items` | `(string \| { letter, color, src })[]` | — | Each entry: a letter (2-char initials), an image URL (http(s)/data:image), or an explicit `{letter, color, src}` object. Empty/`null` values are filtered out. |
 | `size` | t-shirt token \| number | `"medium"` | Diameter. Tokens: `xs`/`extra-small` (16), `sm`/`small` (20), `md`/`medium` (24), `lg`/`large` (32), `xl`/`extra-large` (40). Or any pixel number. |
-| `overlap` | number | ~35% of `size` | Pixels each chip overlaps its neighbor. `0` = side-by-side, `size` = fully stacked. Clamped internally. |
+| `overlap` | number | ~15% of `size` with 2-letter initials, ~28% otherwise | Pixels each chip overlaps its neighbor. `0` = side-by-side, `size` = fully stacked. Clamped internally. |
 | `step` | number | (derived from `overlap`) | Advanced: explicit center-to-center offset. Overrides `overlap` when set. |
 | `maxVisible` | number | `4` | Cap on visible chips; extras become the `+N` overflow chip. |
 | `colors` | `string[]` | built-in palette | Background palette for letter avatars (picked via char-code hash). |
@@ -255,7 +255,7 @@ import { AvatarStack } from "hs-uix/common-components";
 ```js
 import { makeAvatarStackDataUri } from "hs-uix/common-components";
 
-const { src, width, height } = makeAvatarStackDataUri(items, { size: "sm", overlap: 6 });
+const { src, width, height, count } = makeAvatarStackDataUri(items, { size: "sm", overlap: 6 });
 // → paint anywhere an <Image> is valid
 ```
 
@@ -477,109 +477,14 @@ For `background={{ preset: "tag" }}` specifically: plain horizontal tags now ren
 
 ---
 
-## CrmLookupSelect
+## CrmLookupSelect and CrmRecordPicker
 
-A CRM-backed `Select` (or `MultiSelect` when `multiple`) that searches live as the user types. It wraps HubSpot's CRM search so you point it at an object type and properties and get a debounced, paginated lookup — no manual data-source wiring.
+Moved to [`hs-uix/crm`](../crm/README.md#crmlookupselect) in v3.0, along with the `recordPickerCore` helpers. `pageLength` is now `pageSize`.
 
-![CrmLookupSelect live search](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/common-components/assets/crmLookUp.gif)
-
-A picked option stays valid after the live results change (the component remembers selected options internally), it shows `loadingOption` during the debounce window — not just the in-flight request — and only shows `noResultsOption` once a query has settled, so it never flashes "no results" while you're still typing. It fetches the first `pageLength` matches for each query; for custom lookup UIs that need native cursor controls, use `useRecordSearchOptions` (aliased as `useCrmSearchOptions`), which exposes `pagination` / `hasMore` / `refetch`.
-
-```jsx
-import { CrmLookupSelect } from "hs-uix/common-components";
-
-<CrmLookupSelect
-  objectType="contact"
-  properties={["firstname", "lastname", "email"]}
-  label="Primary contact"
-  value={contactId}
-  onChange={setContactId}
-  labelProperty={(r) => `${r.firstname} ${r.lastname}`}
-  valueProperty="hs_object_id"
-  descriptionProperty="email"
-/>
+```diff
+- import { CrmLookupSelect, CrmRecordPicker } from "hs-uix/common-components";
++ import { CrmLookupSelect, CrmRecordPicker } from "hs-uix/crm";
 ```
-
-### Props
-
-| Prop | Type | Default | Description |
-| ---- | ---- | ------- | ----------- |
-| `objectType` | string | — | CRM object to search (`"contact"`, `"company"`, `"deal"`, `"ticket"`, or any object type id/name). |
-| `properties` | `string[]` | — | Properties to fetch and search across. |
-| `value` / `onChange` | value \| `(value) => void` | — | Controlled selected value(s). |
-| `multiple` | boolean | `false` | Render a `MultiSelect` and allow multiple picks. |
-| `labelProperty` / `valueProperty` / `descriptionProperty` | string \| `(row) => unknown` | — | How to derive each option's label / value / description from a record. |
-| `option` | object | — | Advanced mapping: `{ label, value, description, fallbackLabel, mapOption }` for full control over option shape. |
-| `debounce` | number | — | Milliseconds to debounce the search query. |
-| `minSearchLength` | number | — | Minimum query length before searching. |
-| `pageLength` | number | — | Results fetched per query. |
-| `loadingOption` / `noResultsOption` | option | — | Placeholder options shown while debouncing/loading and after an empty settled query. |
-| `query` / `onSearchChange` | string \| `(q) => void` | — | Controlled search query. |
-| `variant` | `"transparent"` \| `"input"` | — | Visual variant passed to the underlying select. |
-| `placeholder`, `description`, `tooltip`, `required`, `readOnly`, `error`, `validationMessage` | — | — | Standard field props forwarded to the native select. |
-
----
-
-## CrmRecordPicker
-
-The association picker. `CrmLookupSelect` answers "pick ONE record" — `CrmRecordPicker` answers "pick MANY, give me the records back, and let the user create one inline". Use it whenever you're managing a record's associations (contacts on a deal, companies on a ticket) or any selection where you need the full record objects, not just ids.
-
-What you get over a hand-rolled `MultiSelect` + `useCrmSearchOptions`:
-
-- **Selections never vanish.** A selected record stays visible as an option even when the live search page no longer contains it.
-- **ids AND records.** `onChange(ids, records)` hands back both — no second fetch to resolve what the user picked. `value` accepts ids, records, or a mix.
-- **`max` enforcement.** Picks beyond the cap are rejected (the existing selection is kept), and the create option hides at the cap.
-- **Guarded inline create.** With `allowCreate`, a settled search with no exact label match appends `Create "<term>"`; choosing it awaits `onCreate(term)`, selects the result, and merges it into the options. Double-fires are blocked while the create call is pending.
-
-```jsx
-import { CrmRecordPicker } from "hs-uix/common-components";
-
-<CrmRecordPicker
-  objectType="contact"
-  properties={["firstname", "lastname", "email"]}
-  label="Associated contacts"
-  labelField={(r) => `${r.firstname} ${r.lastname}`}
-  descriptionField="email"
-  value={contactIds}
-  onChange={(ids, records) => {
-    setContactIds(ids);
-    syncAssociations(records);
-  }}
-  max={10}
-  allowCreate={{
-    label: (term) => `Create contact "${term}"`,
-    onCreate: async (term) => {
-      const created = await hubspot.serverless("createContact", { parameters: { email: term } });
-      return created; // record object or its id — both work
-    },
-  }}
-/>
-```
-
-Single-select mode (`multi={false}`) behaves like `CrmLookupSelect` but keeps this component's richer API: `onChange(id, record)` with a scalar id (or `null` when cleared), plus `allowCreate` — which `CrmLookupSelect` doesn't have.
-
-### Props
-
-| Prop | Type | Default | Notes |
-| ---- | ---- | ------- | ----- |
-| `objectType` | string | — | CRM object to search (`"contact"`, `"company"`, `"deal"`, `"ticket"`, or any object type id/name). |
-| `properties` | `string[]` | — | Properties to fetch (drive labels/descriptions). |
-| `labelField` | string \| `(record) => unknown` | — | Option label: dotted property path or accessor. Falls back to `name`, `properties.name`, then `fallbackLabel`. |
-| `descriptionField` | string \| `(record) => unknown` | — | Option description (omitted when empty). |
-| `value` / `defaultValue` | array of ids and/or records (scalar when `multi={false}`) | — | Controlled / uncontrolled selection. Record objects seed the id→record registry. |
-| `onChange` | `(ids, records) => void` | — | Multi: arrays. Single: scalar id (or `null`) + record (or `null`). Never-seen ids come back as `{ objectId: id }` stubs. |
-| `multi` | boolean | `true` | `MultiSelect` vs `Select`. |
-| `max` | number | — | Selection cap. The pick that would exceed it is rejected. |
-| `allowCreate` | `false` \| `{ label?, onCreate }` | `false` | `onCreate: async (term) => recordOrId`. `label` is a string or `(term) => string`; default `Create "<term>"`. |
-| `filterMap` | `(filters, params) => filterGroups` | — | Scope the search with full HubSpot CRM search syntax (e.g. restrict to a pipeline). |
-| `pageLength` | number | `20` | Results fetched per query. |
-| `debounce` / `minSearchLength` | number | `300` / `0` | Search tuning. |
-| `fallbackLabel` | string | `"Untitled record"` | Label for records whose `labelField` resolves empty. |
-| `onSearchChange` | `(query) => void` | — | Observe the live search input. |
-| `format` / `baseConfig` | object | — | Advanced passthroughs to the CRM search config. |
-| `label`, `name`, `placeholder`, `description`, `tooltip`, `required`, `readOnly`, `error`, `validationMessage`, `variant` | — | — | Standard field props forwarded to the native select; any other props are spread through too. |
-
-The pure decision logic (option merging, max enforcement, create-option rules, id↔record mapping) is exported from `recordPickerCore.js` — `mergePickerOptions`, `enforceSelectionMax`, `shouldShowCreateOption`, `makeCreateOption`, `splitCreateSelection`, `normalizeRecordSelection`, `mapIdsToRecords`, `getRecordId`, `upsertRecords`, `CREATE_OPTION_VALUE` — if you're building a custom picker UI on the same rules.
 
 ---
 
@@ -634,7 +539,7 @@ While `loading` is true the children are **not rendered** — each child element
 
 | Child | Placeholder | Sized from |
 |---|---|---|
-| `DataTable` / `CrmDataTable` / `CrmAssociationsDataTable` / native `Table` | table rows | `columns.length` / `properties.length`, `pageSize` |
+| `DataTable` / `CrmDataTable` / `CrmAssociationsDataTable` / native `Table` | table rows | `columns.length` / `properties.length`, `pageSize` (`tablePageSize` for the CRM tables) |
 | `Kanban` / `CrmKanban` | board lanes of cards | `stages.length` |
 | `Feed`, `FileViewer`, `SideNav` | avatar + text list | `pageSize` / ids / children |
 | `FormBuilder` / native `Form` / `SettingsView` | label + input rows | `fields.length` / children |
@@ -697,18 +602,18 @@ Raw style tokens used internally by `StyledText` and `AvatarStack` so they match
 | Export | Value | Use |
 | ------ | ----- | --- |
 | `HS_FONT_FAMILY` | `"Lexend Deca", Helvetica, Arial, sans-serif` | All SVG text |
-| `HS_TEXT_COLOR` | `#33475b` | Primary body text |
-| `HS_SUBTLE_BG` | `#F5F8FA` | Tag `variant="subtle"` background |
-| `HS_MUTED_TEXT` | `#7C98B6` | Secondary / microcopy gray |
+| `HS_TEXT_COLOR` | `#333333` | Primary body text |
+| `HS_SUBTLE_BG` | `#EBEBEB` | Default `Tag` background |
+| `HS_MUTED_TEXT` | `#767676` | Secondary / microcopy gray |
 | `HS_NEUTRAL_CHIP` | `#CBD6E2` | Neutral chip background (`+N` overflow) |
 | `SKELETON_FILL` | `#DFE3EB` | Skeleton placeholder gray |
-| `HS_TAG_SUBTLE_BORDER` | — | Border color for subtle-variant tag pills |
-| `HS_TAG_TEXT_COLOR` | — | Text color inside tag pills |
-| `HS_TAG_FONT_SIZE` | — | Font size (px) for tag pill text |
-| `HS_TAG_LINE_HEIGHT` | — | Line height (px) for tag pill text |
-| `HS_TAG_PADDING_X` / `HS_TAG_PADDING_Y` | — | Horizontal / vertical padding inside tag pills |
-| `HS_TAG_BORDER_RADIUS` | — | Corner radius for tag pills |
-| `HS_TAG_BORDER_WIDTH` | — | Border width for tag pills |
+| `HS_TAG_SUBTLE_BORDER` | `#8A8A8A` | Default `Tag` border color |
+| `HS_TAG_TEXT_COLOR` | `HS_TEXT_COLOR` | Text color inside tag pills |
+| `HS_TAG_FONT_SIZE` | `12` | Font size (px) for tag pill text |
+| `HS_TAG_LINE_HEIGHT` | `24` | Line height (px) for tag pill text |
+| `HS_TAG_PADDING_X` / `HS_TAG_PADDING_Y` | `8` / `0` | Horizontal / vertical padding inside tag pills |
+| `HS_TAG_BORDER_RADIUS` | `6` | Corner radius for tag pills |
+| `HS_TAG_BORDER_WIDTH` | `1` | Border width for tag pills |
 | `DEFAULT_SVG_FONT_WEIGHT` | `600` | Default demibold weight inside SVG text |
 
 The `HS_TAG_*` constants mirror the computed styles of HubSpot's native `<Tag>` so `StyledText` can draw pixel-matching pill backgrounds when the SVG fallback is needed.
@@ -721,3 +626,13 @@ The `HS_TAG_*` constants mirror the computed styles of HubSpot's native `<Tag>` 
 - Prefer wrapping native HubSpot primitives over inventing new abstractions
 - Reach for `StyledText` only when native `<Text>` can't do what you need (rotation, custom color, pill background) — selection/copy-paste breaks with SVG-as-image
 - Put non-visual helper logic in `src/utils/`
+
+---
+
+## Upgrading from v2
+
+- `CrmLookupSelect`, `CrmRecordPicker`, and `recordPickerCore` moved to [`hs-uix/crm`](../crm/README.md).
+- The `Skeleton` family graduated here from `hs-uix/experimental`. The low-level `makeSkeletonDataUri` and `SKELETON_WIDTH_TOKENS` stay in `hs-uix/experimental`.
+- Style constants track HubSpot's 2026 tokens (`HS_TEXT_COLOR` `#333333`, `HS_SUBTLE_BG` `#EBEBEB`, 6px tag radius). If you hard-coded the v2 values, switch to the exports.
+
+See [MIGRATING.md](../../MIGRATING.md).

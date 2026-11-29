@@ -8,7 +8,7 @@
 
 A presentational calendar surface for HubSpot UI Extensions. Hand it an array of records plus an `eventFields` map and it renders a **Month**, **Week**, **Day**, **Agenda**, or **Resource** view with a Today / ‹ › / view-switcher toolbar, optional search + filters, click-to-open event overlays (Modal or Panel), and an optional drag-free **reschedule** affordance. Like Kanban and Feed, the calendar is data-driven and presentational — the caller owns fetching *and persisting*: even a reschedule only **emits** the new `{ start, end }`, it never mutates the events you passed in.
 
-![A month Calendar with searchable, stage-colored CRM events](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/calendar/assets/showcase-calendar.jpg)
+![A month Calendar with searchable, stage-colored CRM events](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/calendar/assets/showcase-calendar.png)
 
 ```jsx
 import { Calendar } from "hs-uix/calendar";
@@ -44,6 +44,7 @@ const fields = {
 - **Drag-free reschedule** (the platform has no drag-and-drop): `rescheduleOptions` adds preset buttons ("+1 hour", "+1 day", "Next week", custom shifts or accessors) plus a "Pick date" `DateInput` to the event-detail overlay; `onEventReschedule` emits the shifted `{ start, end }` with the event's duration preserved (DST-safe) — you persist, the Calendar never moves events itself
 - Controlled or uncontrolled `view` and `focusedDate`, with `onViewChange` / `onNavigate`
 - Date coercion for every shape a HubSpot field arrives in: `Date`, epoch ms (number **or** string), ISO string, or a `DateInput` value object (`{ year, month, date }`, 0-indexed month) — date-only strings are parsed as **local** midnight so events never land a day early
+- Compact month grid: seven equal day columns with fixed-height event tokens, so a full month fits a CRM tab or App Page without jumping
 - Multi-day events render across each day they touch; timed events show their start time
 - A **"+N more"** link opens a modal for days with more than `maxEventsPerDay` events
 - Time grid honors `dayStartHour` / `dayEndHour`, an all-day band, and multi-hour blocks that note "↑ cont. through …"
@@ -367,6 +368,16 @@ These come from HubSpot UI Extensions itself, not Calendar:
 | View switching is a `Select` | `Tabs` cache their body and don't re-render on data changes, so the switcher is a `Select`. |
 | Time grid can't span rows | No `rowspan` / height control, so a multi-hour block repeats with a "↑ cont. through …" note rather than one tall block. |
 | Equal day columns via numeric widths | Equal-width columns require a `Table` with equal **numeric** widths (content-sized `flex` columns come out uneven). |
+
+---
+
+## Upgrading from v2
+
+Full guide: [MIGRATING.md](../../MIGRATING.md#8-calendar-and-hs-uixsafe).
+
+- **`overlayMode="popover"` is removed.** Valid values are `"modal"` (default), `"panel"`, and `"none"`. v2 already rendered `"popover"` as a Modal, so dropping the prop changes nothing visually.
+- **`SafePopover` is removed** from `hs-uix/safe`. Use a native `Modal` in a `Button` `overlay`.
+- **Empty select filters use `""`**, the same sentinel as DataTable, Kanban, and Feed.
 
 ---
 

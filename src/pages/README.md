@@ -6,11 +6,15 @@
 
 [← All hs-uix components](../../README.md)
 
-Page-level shells for HubSpot UI Extensions, composed entirely from native `@hubspot/ui-extensions` primitives:
+Page-level shells for App Pages, App Home, and App Settings, composed entirely from native `@hubspot/ui-extensions` primitives:
 
 - **`MasterDetailPage`** — an App Page with native chrome (`PageTitle`, `PageBreadcrumbs`, `PageHeader` actions), a native `SideNav` of sections or records, and a workspace with loading / error / empty states.
 - **`SettingsPage`** — a settings workspace with optional `SideNav` sections and a dirty-change save bar (count, Cancel, Save, error/success Alerts).
 - **`useSettingsForm`** — wires a `FormBuilder` into the `SettingsPage` save bar in two spreads.
+
+Both shells use HubSpot's native `SideNav`, including its dark left active-item bar, and HubSpot's current App Pages chrome.
+
+![A MasterDetailPage with a searchable SideNav of accounts beside a record workspace, above a SettingsPage with SideNav sections and a "2 unsaved changes" save bar](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/pages/assets/showcase-pages.png)
 
 ```bash
 npm install hs-uix
@@ -127,12 +131,12 @@ Sections with `children` render as a collapsible group (the group itself isn't s
 | `secondaryActions` | `PageAction[]` | — | Grouped into the PageHeader menu. |
 | `headerActions` | `ReactNode` | — | Extra in-flow header controls. |
 | `header` | `"page" \| "inline" \| "none"` | `"page"` | See header modes. |
-| `sections` | `PageRouteSection[]` | — | `{ id, title, description?, icon?, count?, statusDot?, disabled?, render?, showHeader?, children?, to?, params?, exact?, onClick? }`. |
+| `sections` | `PageRouteSection[]` | — | `{ id, title, description?, icon?, count?, statusDot?, disabled?, render?, showHeader?, children?, to?, params?, exact?, onClick? }`. Ignored when `items` is set. |
 | `activeSection` / `defaultSection` / `onSectionChange` | — | first selectable | Controlled / uncontrolled section; `onSectionChange(id, section)`. |
 | `renderSection` | `(section) => node` | — | Fallback renderer for sections without `render`. |
 | `items` | `Item[]` | — | Enables master/detail mode. |
 | `itemIdField` | `string` | `"id"` | |
-| `getItemTitle` / `getItemCount` / `getItemStatus` | functions | — | Nav label, right-side count, and status dot per record. |
+| `getItemTitle` / `getItemCount` / `getItemStatus` | functions | title → name → label → id / — / — | Nav label, right-side count, and status dot (`"default" \| "success" \| "warning" \| "danger" \| "info"`) per record. |
 | `selectedItemId` / `defaultSelectedItemId` / `onSelectItem` | — | — | `onSelectItem(id, item)`; ids are compared as strings. |
 | `autoSelectFirst` | `boolean` | `true` | Uncontrolled only. |
 | `renderDetail` | `(item) => node` | — | Workspace for the selected record. |
@@ -188,6 +192,23 @@ const AppSettings = ({ saved, persist }) => {
 - FormBuilder's own submit row is hidden (`submitPosition="none"`) — the save bar replaces it.
 
 `formProps` is `{ ref, onFieldChange, submitPosition }`. If you need your own `onFieldChange`, pass it to the hook (`useSettingsForm({ onFieldChange })`) so tracking still runs.
+
+#### `useSettingsForm(options)`
+
+| Option | Type | Default | Notes |
+|---|---|---|---|
+| `onSave` | `(values, dirtyFields: string[]) => unknown` | — | Persist the form. Throw or reject to show the error Alert. |
+| `validate` | `boolean` | `true` | Run FormBuilder validation before `onSave`. |
+| `onFieldChange` | `(name, value, values) => void` | — | Your own change handler; dirty tracking still runs. |
+
+| Returns | Type | Notes |
+|---|---|---|
+| `formProps` | `{ ref, onFieldChange, submitPosition: "none" }` | Spread onto `FormBuilder`. |
+| `settingsProps` | `{ isDirty, dirtyCount, onCancel, onSave }` | Spread onto `SettingsPage`. |
+| `formRef` | `RefObject<FormBuilderRef>` | The FormBuilder ref, for imperative calls. |
+| `isDirty` / `dirtyFields` / `dirtyCount` | `boolean` / `string[]` / `number` | Current dirty state against the last saved values. |
+| `save()` | `() => Promise<boolean>` | Validate and save. Resolves `false` when validation fails. |
+| `cancel()` | `() => void` | Restore the last saved values. |
 
 ### Manual wiring
 

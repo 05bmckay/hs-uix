@@ -6,7 +6,9 @@
 
 [← All hs-uix components](../../README.md)
 
-APIs staged for real-world feedback — built on `@hubspot/ui-extensions@1.2.0`'s newest experimental capabilities (`useRecordAggregation`, `PieChart`, and `crm.bulkActions`). Previously experimental surfaces (`Wizard` / `OnboardingChecklist`, `DataTable` row expansion, and `Skeleton`) graduated in v3.0 to `hs-uix/wizard`, `hs-uix/datatable`, and `hs-uix/common-components`.
+The next wave of hs-uix, staged for real-world feedback. These APIs build on the newest capabilities in `@hubspot/ui-extensions` 1.2.0 (`useRecordAggregation`, `PieChart`, and the `crm.bulkActions` extension point). They can change in a minor release, and the root `hs-uix` barrel doesn't re-export them.
+
+![BulkActionRunner on its Review step: a step indicator, a preview table of five selected deals, and a Continue button](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/experimental/assets/showcase-experimental.png)
 
 Currently here:
 
@@ -49,6 +51,27 @@ const dealPipeline = {
 
 `CrmChart` supports `type="bar" | "line" | "pie"`, auto-infers x/y/group axes and date field types from `dependency`, passes HubSpot's aggregation `labels` as `propertyLabels`, and shows subtle status indicators when results are truncated or served from cache.
 
+Shared props (`CrmChart` and `CrmMetricBar`): `dependency` (required), `format`, `title`, `description`, `container` (`"tile" | "none" | boolean`, default `"none"`), `tileProps`, `loadingLabel`, `errorTitle`, `showStatus` (default `true`), and `statusLabels`.
+
+| `CrmChart` prop | Notes |
+| --- | --- |
+| `type` | `"bar" \| "line" \| "pie"` |
+| `x` / `y` / `group` | Field name or `{ field, label?, fieldType?, format? }`. Inferred from `dependency` when omitted. `group={false}` disables grouping. |
+| `stacking`, `colors`, `colorList`, `showLegend`, `showTooltips`, `showDataLabels` | Passed to the native chart. |
+| `useLabels` / `emptyValueLabel` | Use HubSpot's aggregation labels for dimension values. |
+| `mapRows` | `(rows, dataSource) => rows` to reshape results before charting. |
+| `emptyTitle` / `emptyMessage` / `emptyImageName` | Empty state. |
+| `chartProps` | Extra props for the native chart. |
+
+| `CrmMetricBar` prop | Notes |
+| --- | --- |
+| `metrics` | `Array<string \| { name, label?, format?, currency?, precision?, trend?, invertTrend? }>`. Defaults to every measure. `format` is `"number" \| "currency" \| "currencyCompact" \| "percentage"` or a function. `trend: "previous"` compares against the previous row. |
+| `rowIndex` | Row to read. Default `0`; negative values count from the end. |
+| `emptyValue` | Shown for missing values. Default `"—"`. |
+| `locale` / `currency` | Number formatting. |
+
+`useRecordAggregationDataSource(dependency, options)` is the hook underneath both components. Helpers exported for custom views: `resolveAggregationDependency`, `getAggregationRowKeys`, `formatAggregationDataAge`, `formatMetricValue`, and `resolveMetricTrend`.
+
 ---
 
 ## `BulkActionRunner`
@@ -82,6 +105,29 @@ hubspot.extend(({ context, actions }) => (
 ));
 ```
 
+### Props
+
+`runBatch` and `runItem` are mutually exclusive. Defaults are from `BulkActionRunner.jsx`.
+
+| Prop | Default | Notes |
+| --- | --- | --- |
+| `context` / `actions` | — | Pass the extension's `context` and `actions`. The selection is read from `context.crm`. |
+| `objectIds` / `objectTypeId` | from `context` | Override the detected selection. |
+| `recordLabel` | from object type | `{ singular, plural }`. |
+| `maxRecords` | `100` | Selection cap. |
+| `title` / `description` / `showSteps` | — / — / `true` | Header and step indicator. |
+| `records` / `rowIdField` / `previewColumns` / `previewPageSize` | — / `"id"` / — / `5` | Review-step preview table (a `DataTable`). |
+| `previewLoading` / `previewError` / `showPreview` | `false` / — / `true` | Preview states. |
+| `getRecordLabel(id, record)` | `defaultBulkRecordLabel` | Row label in results. |
+| `fields` / `renderConfig(ctx)` | — | Configure step: `FormBuilder` fields, or your own UI with `{ config, setConfig, ids, getRecord, objectTypeId }`. |
+| `defaultConfig` / `validateConfig(config)` | — | Initial config and validation (`true`, or an error string). |
+| `confirmMessage` | — | `ReactNode` or `(count, label) => ReactNode`, shown before running. |
+| `runBatch(ids, ctx)` / `batchSize` | — / `10` | Batch mode. `ctx` is `{ config, objectTypeId, getRecord, signal, batchIndex }`. |
+| `runItem(id, ctx)` | — | Item mode. Return `true`, `false`, `"succeeded"`, `"failed"`, `"skipped"`, or `{ status, message, error }`. |
+| `concurrency` / `continueOnError` / `notifyOnComplete` | `1` / `true` / `true` | Execution. `notifyOnComplete` raises a HubSpot alert via `actions.addAlert`. |
+| `onStart` / `onComplete(summary, results)` / `onClose` | — | Lifecycle. `summary` is `{ total, processed, succeeded, failed, skipped }`. |
+| `labels` | English | Every visible string. |
+
 ### Selection detection (host quirk)
 
 Inside `crm-bulk-action` features, HubSpot has been observed reporting `context.location === "crm.record.tab"` instead of `"crm.bulkActions"`. **`BulkActionRunner` never branches on `location`** — it reads `context.crm.objectIds` (and `context.crm.objectTypeId` / `context.crm.selection.total`). Pass `objectIds` / `objectTypeId` explicitly to override.
@@ -98,3 +144,17 @@ Also exported for custom flows and tests: `runBulkJob`, `resolveBulkSelection`, 
 - `SKELETON_WIDTH_TOKENS` — `{ sm: 120, md: 240, lg: 360 }`.
 
 For `<Skeleton>`, `<SkeletonText>`, `<SkeletonBox>`, `<SkeletonCircle>`, and `<SkeletonTable>`, import from `hs-uix/common-components` or `hs-uix`.
+
+---
+
+## Graduated in v3.0
+
+These used to live here. Update the imports:
+
+| v2 (`hs-uix/experimental`) | v3 |
+| --- | --- |
+| `Wizard`, `OnboardingChecklist` | [`hs-uix/wizard`](../wizard/README.md) |
+| `ExperimentalDataTable` (row expansion) | `DataTable` from [`hs-uix/datatable`](../datatable/README.md) |
+| `Skeleton`, `SkeletonText`, `SkeletonBox`, `SkeletonCircle`, `SkeletonTable` | [`hs-uix/common-components`](../common-components/README.md) |
+
+See [MIGRATING.md](../../MIGRATING.md).

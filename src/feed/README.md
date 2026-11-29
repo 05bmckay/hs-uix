@@ -10,7 +10,7 @@ Activity feed / timeline component for HubSpot UI Extensions. Feed is the defaul
 
 Feed gives you search, filters, sort, grouping, count text, view-more pagination, loading/empty/error states, declarative item regions, and render escape hatches while staying fully renderable with HubSpot primitives: `Tile`, `Flex`, `Text`, `Icon`, `AvatarStack`, `Tag`, `StatusTag`, `DescriptionList`, `List`, `ButtonRow`, `SearchInput`, `Select`, `MultiSelect`, `EmptyState`, `Alert`, and `LoadingSpinner`.
 
-![A searchable CRM activity Feed with type tabs, grouping, and actions](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/feed/assets/showcase-feed.jpg)
+![A searchable CRM activity Feed with type tabs, grouping, and actions](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/feed/assets/showcase-feed.png)
 
 ## Quick Start
 
@@ -169,7 +169,7 @@ Filter config:
 | `defaultValue` | Optional initial and reset value |
 | `filterFn(item, value)` | Custom matching logic |
 
-Select filters use `""` for no selection. Use it in `filterValues` and `defaultFilterValues` to show all matching items. Clearing a select filter returns it to its configured `defaultValue` or to `""` by default. A select option with the value `"all"` filters like any other option. The All items tab still uses `"all"` as the default `defaultTab` value.
+Select filters use `""` for no selection (v2 used `"all"`; see [Upgrading from v2](#upgrading-from-v2)). Use it in `filterValues` and `defaultFilterValues` to show all matching items. Clearing a select filter returns it to its configured `defaultValue` or to `""` by default. A select option with the value `"all"` filters like any other option. The All items tab still uses `"all"` as the default `defaultTab` value.
 
 Sort options accept either `field` + `direction` or a custom `comparator(a, b)`.
 
@@ -294,6 +294,34 @@ Use `serverSide` when the parent/API owns filtering, sorting, searching, and pag
 
 ## Props
 
+Core props (defaults from `Feed.jsx`):
+
+| Prop | Type | Default | Notes |
+|---|---|---|---|
+| `items` | `FeedItem[]` | — | Feed rows |
+| `title` / `description` / `actions` | `ReactNode` | — | Header content |
+| `loading` / `error` | `boolean` / `string \| boolean` | — | Loading and error states |
+| `searchFields` | `Array<string \| (item) => unknown>` | `title`, `subject`, `body`, `description`, `content`, `preview`, `type`, `typeLabel`, `actorName`, `author` | Fields the search box matches |
+| `showSearch` / `searchPlaceholder` / `searchValue` / `onSearchChange` | — | — | Search input; controlled or uncontrolled |
+| `filters` / `filterValues` / `defaultFilterValues` / `onFilterChange` | — | `[]` / — / `{}` / — | Filter config and state. Empty select value is `""` |
+| `sortOptions` / `sort` / `defaultSort` / `onSortChange` | — | `[]` / — / `null` / — | Sort options and state |
+| `onParamsChange` / `serverSide` | — / `boolean` | — / `false` | Unified `{ search, filters, sort, … }` callback; `serverSide` skips the in-memory pipeline |
+| `tabs` / `showTabs` / `tabField` / `tabVariant` | — | — / — / `"type"` / `"default"` | Type tabs above the feed |
+| `tabValue` / `defaultTab` / `onTabChange` | — | — / `"all"` / — | Controlled / uncontrolled tab. `"all"` is the All items tab |
+| `groupBy` / `groupByDate` / `getGroupLabel` | — | — / `false` / — | Group rows by a field or by day |
+| `collapsible` / `defaultCollapsed` / `collapsedIds` / `onCollapsedIdsChange` / `showCollapseToggle` | — | `"auto"` / `"none"` / — / — / `true` | Expandable item bodies. `defaultCollapsed` accepts `"all"`, `"none"`, or ids |
+| `pageSize` / `initialItemCount` / `maxItems` | `number` | `5` / — / — | View-more pagination |
+| `hasMore` / `loadingMore` / `onLoadMore` | — | `false` / `false` / — | Server-side "Load more" |
+| `showToolbar` / `alignToolbarWithGroups` | `boolean` / `boolean \| "auto"` | `true` / `"auto"` | Toolbar visibility; float sort and count onto the first group header when there's no search or filters |
+| `filterInlineLimit` | `number` | `1` | Filters shown inline before the overflow "Filters" button |
+| `toolbarLeftFlex` / `toolbarRightFlex` | `number` | `3` / `1` | Toolbar column weights |
+| `showFilterBadges` / `showClearFiltersButton` | `boolean` | `true` / — | Active-filter chips and Clear all |
+| `showItemCount` / `itemCountText` / `recordLabel` | — | `true` / — / — | Item count text |
+| `bordered` / `container` / `itemContainer` / `showDividers` | — | `true` / `"tile"` / `"tile"` / `true` | Outer and per-item chrome |
+| `compact` / `gap` / `avatarSize` / `iconSize` | — | `false` / `"sm"` / `"small"` / `"sm"` | Density |
+| `getKey` | `(item, index) => key` | `item.id ?? item.key ?? index` | Stable keys (required for live updates) |
+| `labels` | `FeedLabels` | English | i18n overrides |
+
 Live-append and preset props:
 
 | Prop | Type | Default | Notes |
@@ -305,4 +333,19 @@ Live-append and preset props:
 | `tabFill` | `boolean` | — | Passed to native `<Tabs fill>` so tab buttons span the available width |
 | `tabs[].tooltipPlacement` | `"top" \| "bottom" \| "left" \| "right"` | — | Passed to native `<Tab tooltipPlacement>` |
 
+`applyTypePreset(item, presets)` and `lookupTypePreset(type, presets)` are exported for custom renderers that want the same preset merge.
+
 See `feed.d.ts` for the full typed API.
+
+## Upgrading from v2
+
+Full guide: [MIGRATING.md](../../MIGRATING.md#9-feed).
+
+**Empty select filters are `""`, not `"all"`.** This matches DataTable, Kanban, Calendar, and the `hs-uix/utils` query helpers. In v2, `filterValues={{ type: "all" }}` meant "no filter". In v3 it filters for the literal value `"all"`.
+
+```diff
+- const [filterValues, setFilterValues] = useState({ type: "all" });
++ const [filterValues, setFilterValues] = useState({ type: "" });
+```
+
+Tabs are unchanged: `defaultTab` still defaults to `"all"`.

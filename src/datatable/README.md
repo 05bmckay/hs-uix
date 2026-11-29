@@ -8,7 +8,7 @@
 
 A drop-in table component for HubSpot UI Extensions. Define your columns, pass your data, and you get search, filtering, sorting, pagination, inline editing, row grouping, and auto-sized columns out of the box.
 
-![A searchable, filterable DataTable with sorting, totals, and pagination](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/datatable/assets/showcase-table.jpg)
+![A DataTable with search, filters, a compact selection bar, quiet row-action links, and an expanded detail row](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/datatable/assets/showcase-table.png)
 
 ## Why DataTable?
 
@@ -37,8 +37,8 @@ That's a searchable, sortable, paginated table with auto-sized columns in 5 line
 - Collapsible row groups with per-column aggregation functions
 - Expandable detail rows (`renderExpandedRow`) with chevron, row-click, or combined toggles, accordion mode, and controlled/uncontrolled state
 - Row selection via checkboxes with client/server-aware "Select all" behavior and optional parent callback for dataset-level selection flows
-- Selection action bar with selected count, select/deselect all, and custom bulk action buttons
-- Per-row actions via `rowActions` (static array or dynamic function), with optional hide-on-selection behavior
+- HubSpot-style compact selection bar (`<Tile compact>`): selected count, a `Select all N` link, right-aligned bulk actions, and a `Close` icon to dismiss
+- Per-row actions via `rowActions` (static array or dynamic function) that render as quiet native `Link`s by default, or as `Button`s when you set a `variant`, with optional hide-on-selection behavior
 - Two edit modes (discrete and inline/full-row) supporting 12 input types, with per-column validation and automatic boolean-to-select conversion
 - Separate edit callbacks for committed values (`onRowEdit`) and live input (`onRowEditInput`)
 - Auto-width column sizing based on data analysis, with manual overrides when you need them
@@ -47,7 +47,7 @@ That's a searchable, sortable, paginated table with auto-sized columns in 5 line
 - Configurable row count display with custom text formatting and bold option
 - Configurable table appearance (`bordered`, `flush`, `density`, `scrollable`)
 - Column-level footer for totals rows — static labels or functions computed from filtered data
-- Works with `useRecordAssociationsCurrent` / `useRecordAssociations` (and `CrmAssociationsDataTable` in `hs-uix/utils`) for live CRM data (contacts, deals, tickets, etc.)
+- Works with `useRecordAssociationsCurrent` / `useRecordAssociations` (and `CrmAssociationsDataTable` in [`hs-uix/crm`](../crm/README.md)) for live CRM data (contacts, deals, tickets, etc.)
 - Server-side mode with loading/error states, search debounce, controlled state, and a unified `onParamsChange` callback
 - Built-in empty state when no results match
 
@@ -63,7 +63,7 @@ Import it in your card:
 import { DataTable } from "hs-uix/datatable";
 ```
 
-Requires `@hubspot/ui-extensions` >= 0.12.0 and `react` >= 18.0.0 as peer dependencies (already present in any HubSpot UI Extensions project).
+Requires `@hubspot/ui-extensions` >= 1.2.0 and `react` >= 18.0.0 as peer dependencies (already present in any HubSpot UI Extensions project).
 TypeScript declarations are bundled with `hs-uix` (`datatable.d.ts`).
 
 ---
@@ -241,13 +241,15 @@ const FILTERS = [
 
 ![Row Selection with Action Bar and Per-Row Actions](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/datatable/assets/action-bar-per-row-actions.png)
 
-Add checkboxes with a select-all header (selects current page). When rows are selected, a compact action bar appears above the table showing the selected count, a "Select all" button, "Deselect all", and any custom action buttons you define.
+Add checkboxes with a select-all header (selects current page). When rows are selected, HubSpot's compact selection bar appears above the table: a single native `<Tile compact>` row with the selected count (`3 selected`, or `3 deals selected` with `recordLabel`), a `Select all N` link while not every row is selected, your `selectionActions` aligned right, and a `Close` icon that clears the selection.
+
+- `selectionActions` render as extra-small `Button`s (`variant` defaults to `"transparent"`).
+- `rowActions` without a `variant` render as quiet teal `Link`s, the way HubSpot's own record tables show them. Give an action a `variant` (`"transparent"`, `"secondary"`, …) to render it as an extra-small `Button` instead.
+- Override the bar copy with `labels.selected(count, label)` and `labels.selectAll(count, label)`. `labels.deselectAll` is the Close icon's screen-reader text. Replace the bar entirely with `renderSelectionBar({ selectedIds, selectedCount, displayCount, countLabel, allSelected, onSelectAll, onDeselectAll, selectionActions })`.
 
 - Client-side mode: action-bar "Select all" selects all matching rows across pages.
 - Server-side mode: action-bar "Select all" selects current page rows for visual feedback and optionally fires `onSelectAllRequest` so the parent can trigger a true dataset-level select-all flow.
 - Uncontrolled selection memory persists across pages and resets on search/filter/sort changes by default. Use `selectionResetKey` to force a reset when dataset identity changes.
-
-Requires `renderCell` on each column.
 
 ```jsx
 import React, { useState, useMemo } from "react";
@@ -754,7 +756,7 @@ When `title` is set, DataTable renders a simple demibold title row above the too
 
 ![useAssociations + DataTable](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/datatable/assets/useAssociations.png)
 
-Connect live CRM data to a DataTable in a few lines. The `useRecordAssociationsCurrent` hook from `@hubspot/ui-extensions/crm` (which replaces the deprecated `useAssociations` hook in `@hubspot/ui-extensions` 1.2.0) fetches associated records from the current CRM record — or use `CrmAssociationsDataTable` from `hs-uix/utils` to skip the wiring altogether.
+Connect live CRM data to a DataTable in a few lines. The `useRecordAssociationsCurrent` hook from `@hubspot/ui-extensions/crm` (which replaces the deprecated `useAssociations` hook in `@hubspot/ui-extensions` 1.2.0) fetches associated records from the current CRM record — or use `CrmAssociationsDataTable` from [`hs-uix/crm`](../crm/README.md) to skip the wiring altogether.
 
 ```jsx
 import { Text, StatusTag, hubspot } from "@hubspot/ui-extensions";
@@ -986,10 +988,10 @@ function ServerSideTable({ runServerlessFunction }) {
 | `selectedIds` | Array | — | Controlled selection — array of row IDs. When provided, overrides internal selection state. |
 | `onSelectionChange` | `(ids[]) => void` | — | Called when selection changes |
 | `onSelectAllRequest` | `({ selectedIds, pageIds, totalCount }) => void` | — | Server-side only. Fired when action-bar "Select all" is clicked. |
-| `selectionActions` | Array | `[]` | Bulk action buttons: `[{ label, onClick(ids[]), icon?, variant? }]` |
+| `selectionActions` | Array | `[]` | Bulk action buttons: `[{ label, onClick(ids[]), icon?, variant? }]`. `variant` defaults to `"transparent"`. |
 | `selectionResetKey` | string \| number \| object | — | Optional reset key for uncontrolled selection memory. When it changes, selection clears. |
 | `resetSelectionOnQueryChange` | boolean | `true` | Whether uncontrolled selection resets when search/filter/sort changes |
-| `rowActions` | Array \| `(row) => actions[]` | — | Per-row action buttons shown in a right-side actions column |
+| `rowActions` | Array \| `(row) => actions[]` | — | Per-row actions in a right-side column: `[{ label, onClick(row), icon?, variant? }]`. No `variant` renders a quiet `Link`; any `variant` renders an extra-small `Button`. |
 | `hideRowActionsWhenSelectionActive` | boolean | `false` | Hide per-row action column while selected-row action bar is visible |
 | `renderExpandedRow` | `(row) => ReactNode` | — | Enables expandable detail rows. Content renders under the data row, spanning the data and row-action columns. |
 | `expandedRowIds` | Array | — | Controlled expansion — array of expanded row IDs |
@@ -1006,6 +1008,7 @@ function ServerSideTable({ runServerlessFunction }) {
 | `loading` | boolean | `false` | Show a loading spinner in place of the table |
 | `error` | string \| boolean | — | Show an error state. String value is used as the title. |
 | `totalCount` | number | — | Total record count (server-side) |
+| `clientTotalCount` | number | — | Client-mode total when rows are lazy-loaded in batches (used by `CrmDataTable`) |
 | `page` | number | — | Current page (server-side, controlled) |
 | `searchValue` | string | — | Controlled search term (server-side) |
 | `filterValues` | object | — | Controlled filter values (server-side) |
@@ -1023,7 +1026,8 @@ function ServerSideTable({ runServerlessFunction }) {
 | `showSelectionBar` | boolean | `true` | Show/hide the selection action bar when rows are selected |
 | `filterInlineLimit` | number | `2` | Max filters shown inline before overflow into the "Filters" button |
 | `labels` | `DataTableLabels` | — | Override hardcoded UI strings for i18n (selection bar, filter button, date range, loading/error states) |
-| `renderSelectionBar` | `(context) => ReactNode` | — | Replace the default selection action bar |
+| `renderSelectionBar` | `(context) => ReactNode` | — | Replace the default selection bar. Context: `{ selectedIds, selectedCount, displayCount, countLabel, allSelected, onSelectAll, onDeselectAll, selectionActions }` |
+| `toolbarLeftFlex` / `toolbarRightFlex` | number | `3` / `1` | Flex weights of the toolbar's left (search, filters) and right (row count) columns |
 | `renderEmptyState` | `(context) => ReactNode` | — | Replace the default empty state |
 | `renderLoadingState` | `(context) => ReactNode` | — | Replace the default loading spinner |
 | `renderErrorState` | `(context) => ReactNode` | — | Replace the default error state |
@@ -1114,6 +1118,9 @@ Validation works in both edit modes. In discrete mode, errors display inline as 
 
 ## Upgrading from v2
 
+Full guide: [MIGRATING.md](../../MIGRATING.md#6-datatable).
+
+- **Peer floor.** `@hubspot/ui-extensions >= 1.2.0`.
 - **Row expansion is stable.** If you imported `ExperimentalDataTable` from `hs-uix/experimental` for `renderExpandedRow`, import `DataTable` from `hs-uix/datatable` instead — the props are identical (plus the new `expandOn="both"`).
 - **`editProps.currencyCode` is gone.** Currency editors read `editProps.currency` only (matching `@hubspot/ui-extensions` 1.2.0's `CurrencyInput`):
 
@@ -1121,6 +1128,10 @@ Validation works in both edit modes. In discrete mode, errors display inline as 
   - { field: "amount", editable: true, editType: "currency", editProps: { currencyCode: "EUR" } }
   + { field: "amount", editable: true, editType: "currency", editProps: { currency: "EUR" } }
   ```
+
+- **`rowActions` without a `variant` render as `Link`s.** v2 rendered them as transparent `Button`s. Add `variant: "transparent"` to keep the v2 look.
+- **Compact selection bar.** The v2 "Deselect all" button is now a `Close` icon (`labels.deselectAll` is its screen-reader text), and the default copy is `"{count} selected"` / `"Select all {count}"`. Pass `labels` to keep custom strings.
+- **`CrmAssociationsDataTable` moved** from `hs-uix/utils` to `hs-uix/crm`, and its rows-per-page prop is now `tablePageSize`.
 
 ---
 

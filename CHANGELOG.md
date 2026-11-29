@@ -1,5 +1,134 @@
 # Changelog
 
+## 3.0.0 — 2026-11-28
+
+hs-uix v3 is the complete native component layer for every HubSpot UI Extensions
+surface: CRM cards and record tabs, App Pages, App Home, App Settings, and CRM bulk
+actions. Upgrading from v2? Read [MIGRATING.md](./MIGRATING.md).
+
+### Breaking changes
+
+- **Platform floor:** peer dependencies are now `@hubspot/ui-extensions >= 1.2.0`
+  and `react >= 18.0.0`, and `engines.node` is `>= 20`. Every `< 1.0` runtime
+  fallback is gone: `useCrmSearch` / `useCrmProperties` / `useAssociations`
+  detection, the legacy `{ propertiesToFormat, formattingOptions }` format shape,
+  and `SideNav` / `FileUpload` / `FileViewer` presence checks. hs-uix imports
+  `@hubspot/ui-extensions` and `@hubspot/ui-extensions/crm` statically.
+- **CRM exports moved to `hs-uix/crm`:** `CrmDataTable`,
+  `CrmAssociationsDataTable`, `CrmKanban`, the `useRecord*` data-source hooks,
+  `buildRecordSearchConfig`, `normalizeUnifiedFormat`, `resolveCrmObjectType`, the
+  CRM normalizers, `crmSearchResultToOption`, and `makeCrmSearch*Field` left
+  `hs-uix/utils`. `CrmLookupSelect`, `CrmRecordPicker`, and the `recordPickerCore`
+  helpers left `hs-uix/common-components`. `hs-uix/utils` is now pure, non-JSX
+  helpers only.
+- **CRM `pageSize` everywhere:** `pageLength` is removed from every CRM component,
+  hook, and config builder. `pageSize` now means records per HubSpot request,
+  matching `useRecordSearch` and `useRecordAssociations`. On `CrmDataTable` and
+  `CrmAssociationsDataTable`, the v2 `pageSize` (rows per table page) is now
+  `tablePageSize`.
+- **Removed CRM aliases:** `useCrmSearchDataSource`, `useCrmSearchOptions`, and
+  `buildCrmSearchConfig`. Use `useRecordSearchDataSource`,
+  `useRecordSearchOptions`, and `buildRecordSearchConfig`.
+- **FormBuilder:** callbacks receive `values` only (`allValues` is removed from
+  validators, `onFieldChange`, `render`, and `FieldTypePlugin.render`). The
+  `variant` size alias on `checkbox` / `checkboxGroup` / `radioGroup` is removed
+  (use `size`), and the lowercase `readonly` option alias is removed (use
+  `readOnly`).
+- **DataTable:** removed the `ExperimentalDataTable` alias (row expansion is stable
+  on `DataTable`) and `editProps.currencyCode` (use `editProps.currency`).
+  `rowActions` without a `variant` now render as `Link`s; v2 rendered transparent
+  `Button`s. The selection bar's "Deselect all" button is now a `Close` icon, and
+  the default copy is `"{count} selected"` / `"Select all {count}"`.
+- **Kanban:** same compact selection bar; `labels.selectAll` defaults to
+  `"Select all {count}"`.
+- **Calendar and `hs-uix/safe`:** removed `overlayMode="popover"` (valid values are
+  `"modal"` (default), `"panel"`, and `"none"`) and deleted `SafePopover`.
+- **Feed:** an unselected select filter is now `""`, matching DataTable, Kanban,
+  Calendar, and the query helpers (v2 used `"all"`). `defaultTab` still defaults to
+  `"all"`.
+- **Wizard:** `navVariant` is removed; vertical navigation is always native
+  `SideNav`.
+- **Skeleton:** props are an explicit interface; arbitrary extra props no longer
+  type-check.
+- **Style constants:** `HS_TEXT_COLOR` (`#333333`), `HS_SUBTLE_BG` (`#EBEBEB`),
+  `HS_MUTED_TEXT` (`#767676`), `HS_TAG_SUBTLE_BORDER` (`#8A8A8A`), and
+  `HS_TAG_BORDER_RADIUS` (`6`) now track HubSpot's 2026 tokens.
+
+### New subpaths
+
+- **`hs-uix/crm`:** live CRM components and hooks in one place. When `columns` are
+  omitted, standard HubSpot properties get HubSpot's own labels (`firstname` →
+  "First name", `lifecyclestage` → "Lifecycle stage", `hubspot_owner_id` →
+  "Owner"); other properties are humanized from their internal names. The same
+  labels name auto-filters and auto-derived Kanban stages.
+- **`hs-uix/pages`:** `MasterDetailPage` (App Page with native `PageTitle`,
+  `PageBreadcrumbs`, `PageHeader` actions, a native `SideNav` of sections, routes,
+  or records, and loading / error / empty workspace states), `SettingsPage`
+  (settings workspace with `SideNav` sections and a dirty-change save bar), and
+  `useSettingsForm` (connects `FormBuilder` dirty state, validation, save, and
+  cancel to the save bar in two spreads).
+- **`hs-uix/wizard`:** `Wizard`, `OnboardingChecklist`, and the `wizardState`
+  helpers (`normalizeWizardSteps`, `isStepReachable`, `getChecklistProgress`, …).
+
+### Graduated to stable
+
+- **Wizard and OnboardingChecklist** moved from `hs-uix/experimental` to
+  `hs-uix/wizard` and the root barrel. `OnboardingChecklist` adds `onToggle`
+  (top-level or per item) for interactive native `Checkbox` rows, alongside
+  read-only rows. Clickable titles render as link-styled `Button`s; items with
+  `href` render real `Link`s; collapsible checklists show the description and
+  `done/total` in the Accordion title.
+- **DataTable row expansion:** `renderExpandedRow`, `expandedRowIds`,
+  `defaultExpandedRowIds`, `onExpandedRowsChange`, `expandOn`
+  (`"icon" | "row" | "both"`), and `expandSingle`, with slate `Down` / `Right`
+  chevrons and full-width (`colSpan`) detail cards.
+- **Skeleton family:** `Skeleton`, `SkeletonText`, `SkeletonBox`, `SkeletonCircle`,
+  and `SkeletonTable` moved to `hs-uix/common-components` and the root barrel.
+  `makeSkeletonDataUri` and `SKELETON_WIDTH_TOKENS` stay in `hs-uix/experimental`.
+
+### Experimental
+
+- **`BulkActionRunner`:** a guided multi-step workflow for `crm.bulkActions`
+  panels and modals (Review → Configure → Run → Results) with a preview
+  `DataTable`, `FormBuilder` or custom configuration, batched or per-item
+  execution with progress and Stop, concurrency control, a results table, and
+  Retry failed. Pure helpers (`runBulkJob`, `resolveBulkSelection`,
+  `summarizeResults`, …) are exported.
+- **CRM analytics:** `useRecordAggregationDataSource`, `CrmChart` (bar, line, and
+  pie charts with inferred axes), and `CrmMetricBar` (KPI `Statistics` with
+  formats and previous-period trends), built on `useRecordAggregation`.
+
+### HubSpot 2026 visual parity
+
+- DataTable and Kanban selection bars are a single-line native `<Tile compact>`:
+  a concise count, a `Select all N` link (non-breaking spaces keep it on one
+  line), flush-right actions, and a `Close` icon to dismiss.
+- DataTable `rowActions` default to quiet `Link`s, and `computeAutoWidths` no
+  longer squeezes custom-render columns.
+- Kanban collapsed-stage rails draw rotated count badges with HubSpot `Tag`
+  tokens (`#EBEBEB` fill, `#8A8A8A` border, 6px radius), and card footers are
+  symmetrical.
+- `MasterDetailPage`, `SettingsPage`, and vertical `Wizard` keep `SideNav`'s dark
+  left active-item bar.
+- Feed chevrons align with item headers, adjacent FormBuilder `Toggle` and
+  `Select` fields align, the Calendar month grid uses a compact 7-day density, and
+  `AvatarStack` renders circular avatars through a fitted `viewBox`.
+
+### Types and tooling
+
+- The hand-written `.d.ts` files are checked by 14 `tsd` suites
+  (`npm run test:types`), one per entry point.
+- tsup emits split ESM and CJS chunks shared across subpaths.
+- The root `hs-uix` barrel re-exports every stable subpath, including `crm`,
+  `wizard`, `pages`, and the Skeleton family. It does not re-export
+  `hs-uix/experimental`.
+
+### Documentation
+
+- New root README, [MIGRATING.md](./MIGRATING.md), and new guides for
+  `hs-uix/crm`, `hs-uix/pages`, and `hs-uix/experimental`. Every subpath guide has
+  been refreshed with new high-resolution PNG showcase images.
+
 ## 2.4.0 — 2026-11-28
 
 - **HubSpot `@hubspot/ui-extensions` 1.2.0 compatibility:** Updated the SDK

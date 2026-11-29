@@ -10,7 +10,7 @@ The HubSpot list/workflow segment-builder pattern as one component: nested AND/O
 
 Renders entirely with native components: `Select` / `MultiSelect` / `Input` / `NumberInput` / `DateInput` rows inside `Flex`, nested groups in `Tile`. Every action is a `Button` carrying HubSpot's segment-builder iconography — add (`+`) for "Add filter" / "Add filter group", a remove (`x`) icon button on each condition row, and copy / trash icon buttons on each group header for clone / delete.
 
-![A FilterBuilder with a lifecycle condition and nested amount or renewal-date group](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/filter/assets/showcase-filter-builder.jpg)
+![A FilterBuilder with a lifecycle condition and nested amount or renewal-date group](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/filter/assets/showcase-filter-builder.png)
 
 ## Quick Start
 

@@ -206,7 +206,7 @@ interface FormBuilderFieldConfig {
    * Field-level loading indicator. While true the input is disabled and
    * select/multiselect fields render an inline LoadingSpinner beside the
    * control — `makeCrmSearchSelectField` / `makeCrmSearchMultiSelectField`
-   * (hs-uix/utils) set this automatically while CRM search options load.
+   * (hs-uix/crm) set this automatically while CRM search options load.
    */
   loading?: boolean;
 

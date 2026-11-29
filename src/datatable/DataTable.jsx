@@ -146,11 +146,9 @@
  *     ]}
  *   />
  *
- *   When rows are selected, a single-row tip Alert bar appears above the table:
- *     - Number of selected rows (demibold)
- *     - "Select all" button (selects all rows across all pages)
- *     - "Deselect all" button
- *     - Custom action buttons from selectionActions[]
+ *   When rows are selected, a compact Tile action bar appears above the table:
+ *     - Selected count (demibold) + "Select all N" link on the left
+ *     - Custom action buttons from selectionActions[] + Close icon on the right
  *
  *   The header checkbox selects/deselects rows on the current page only.
  *

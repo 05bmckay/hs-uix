@@ -8,7 +8,7 @@
 
 A stage-based board view for HubSpot UI Extensions. Share DataTable's config vocabulary (`cardFields` ≈ `columns`, filters, sort, selection) so you can offer users a table-or-board toggle without rewriting the data layer. Drag-and-drop isn't available inside HubSpot UI Extensions, so stage changes happen through an inline `Select` (or menu) on each card.
 
-![A searchable Kanban board with native stage controls and card actions](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/kanban/assets/showcase-kanban.jpg)
+![A Kanban deal board with headline metrics, stage totals, card actions, and a collapsed stage rail](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/kanban/assets/showcase-kanban.png)
 
 ## Why Kanban?
 
@@ -28,7 +28,7 @@ That's a filterable, sortable, stage-bucketed board with per-stage footers and i
 
 ## Features
 
-- Stage-based columns with variant-colored headers (`success` / `warning` / `info` / `default`), collapse-to-rail, and per-stage count badges
+- Stage-based columns with variant-colored headers (`success` / `warning` / `info` / `default`), collapse-to-rail (rotated stage label and count badge drawn with HubSpot `Tag` tokens), and per-stage count badges
 - `cardFields` with placement (`title` / `subtitle` / `meta` / `body` / `footer`) — same render / truncate / visible hooks as DataTable columns
 - Two card densities (`compact` and `comfortable`) with sensible divider defaults at each
 - Filters and sort with the same config shape as DataTable (`select`, `multiselect`, `dateRange`)
@@ -37,7 +37,7 @@ That's a filterable, sortable, stage-bucketed board with per-stage footers and i
 - Stage transition prompts — async confirmation or extra-property capture before committing a stage change, declared per-stage via `stage.onEnterRequired.render`
 - WIP limits — per-stage `wipLimit` (or a top-level `wipLimits` override) renders `count / limit` headers, an "Over WIP" warning tag on over-limit stages, and fires `onWipExceeded` once per crossing
 - Swimlanes — `swimlaneBy` groups the board vertically into stacked lane sections (each with its own header, count, and row of stage columns), with explicit ordering, custom labels, collapsible lanes, and optional per-lane metrics
-- Per-card selection with a bulk action bar, plus `KanbanCardActions` for per-card actions
+- Per-card selection with HubSpot's compact selection bar (count, `Select all N` link, right-aligned actions, `Close` icon), plus `KanbanCardActions` for per-card actions
 - Per-stage pagination via `stageMeta` + `onLoadMore` — mix client-side, server-load-more, and pre-bucketed server data column-by-column
 - Empty / loading / error render slots that mirror DataTable's override API
 - `deriveCardFieldsFromColumns` utility in `hs-uix/utils` that projects a DataTable `columns` config into Kanban `cardFields` with a single function call
@@ -55,7 +55,7 @@ Import it in your card:
 import { Kanban, KanbanCardActions } from "hs-uix/kanban";
 ```
 
-Requires `@hubspot/ui-extensions` >= 0.12.0 and `react` >= 18.0.0 as peer dependencies (already present in any HubSpot UI Extensions project). TypeScript declarations are bundled with `hs-uix` (`kanban.d.ts`).
+Requires `@hubspot/ui-extensions` >= 1.2.0 and `react` >= 18.0.0 as peer dependencies (already present in any HubSpot UI Extensions project). TypeScript declarations are bundled with `hs-uix` (`kanban.d.ts`).
 
 ---
 
@@ -263,7 +263,8 @@ Three pagination shapes compose freely in the same board:
 
 Column header count format:
 - No meta: `{loaded}`.
-- `totalCount` present: `{loaded} of {totalCount}`.
+- `totalCount` present: `{totalCount}` (the true stage total wins over the loaded count).
+- WIP limit set: `{count} / {limit}`.
 - `loading`: trailing inline `LoadingSpinner`.
 - `error`: inline retry row under the last card.
 
@@ -418,7 +419,7 @@ Without `metricsPerLane` (or without lanes), a metrics function is called once w
 
 ### Row selection with bulk actions
 
-Add `selectable={true}` and checkboxes appear on each card (top-right of the title row). When any card is selected, a compact selection bar appears above the board with selected count, "Select all", "Deselect all", and any custom action buttons.
+Add `selectable={true}` and checkboxes appear on each card (top-right of the title row). When any card is selected, HubSpot's compact selection bar appears above the board: one native `<Tile compact>` row with the selected count, a `Select all N` link while not every card is selected, your `selectionActions` aligned right (extra-small `Button`s, `variant` defaults to `"transparent"`), and a `Close` icon that clears the selection. `labels.deselectAll` is the Close icon's screen-reader text.
 
 ```jsx
 import { useState, useMemo } from "react";
@@ -450,7 +451,7 @@ function SelectableBoard() {
 }
 ```
 
-Each action's `onClick` receives the array of selected row IDs. Uncontrolled selection memory persists across filter/sort changes by default; use `selectionResetKey` to force a reset when dataset identity changes (switching tabs, changing scope, etc.).
+Each action's `onClick` receives the array of selected row IDs. Uncontrolled selection clears when search, filters, or sort change (`resetSelectionOnQueryChange`, default `true`); use `selectionResetKey` to force a reset when dataset identity changes (switching tabs, changing scope, etc.).
 
 ---
 
@@ -646,7 +647,7 @@ If your data comes from an API or you have too many records to load up-front, dr
 | `canMove` | `(row, toStage) => boolean` | — | Gate target stages per row |
 | `showSearch` | boolean | `true` (when `searchFields` set) | Show/hide the search input |
 | `searchFields` | string[] | `[]` | Fields to search across. Search UI only renders when non-empty. |
-| `searchPlaceholder` | string | `"Search..."` | Placeholder for the search input |
+| `searchPlaceholder` | string | `"Search {plural}..."` with `recordLabel`, else `"Search cards..."` | Placeholder for the search input |
 | `searchDebounce` | number | `250` | Milliseconds to debounce `onSearchChange` callback. Pass `0` for synchronous search |
 | `fuzzySearch` | boolean | `false` | Enable fuzzy matching via Fuse.js |
 | `fuzzyOptions` | object | — | Custom Fuse.js options (threshold, distance, keys) |
@@ -688,7 +689,7 @@ If your data comes from an API or you have too many records to load up-front, dr
 | `variant` | `"success" \| "info" \| "warning" \| "default"` | Drives the column header color |
 | `color` | string | Optional dot color for the header |
 | `icon` | string | Optional HubSpot `Icon` name for the header |
-| `terminal` | boolean | Mark as a "closed" stage (hidden behind a "Show closed" toggle) |
+| `terminal` | boolean | Marks a closed/terminal stage. Reserved for future behavior; it doesn't change rendering today. |
 | `wipLimit` | number | WIP limit. Header shows `count / limit` plus an "Over WIP" tag when exceeded. `0` is valid; overridden per stage by the `wipLimits` prop. Advisory only — never blocks transitions. |
 | `order` | number | Explicit order override (otherwise array order wins) |
 | `footer` | `(rows) => ReactNode` | Per-stage footer content (overrides `columnFooter`) |
@@ -735,7 +736,7 @@ If your data comes from an API or you have too many records to load up-front, dr
 | Property | Type | Description |
 |---|---|---|
 | `hasMore` | boolean | Column shows "Load more" at the bottom |
-| `totalCount` | number | Shown in the column header as `{loaded} of {totalCount}` |
+| `totalCount` | number | Shown in the column header instead of the loaded count |
 | `loading` | boolean | Column shows a spinner under the last card |
 | `error` | string | Column shows an inline error row (with retry if `onLoadMore` is wired) |
 
@@ -756,7 +757,7 @@ If your data comes from an API or you have too many records to load up-front, dr
 | `display` | `"icon" \| "label" \| "iconAndLabel"` | `"icon"` | How each action renders |
 | `size` | `"xs" \| "sm"` | `"xs"` | Button size |
 | `align` | `"start" \| "end" \| "between"` | `"end"` | Horizontal alignment inside the container |
-| `gap` | string | `"xs"` | HubSpot spacing token between actions |
+| `gap` | string | `"flush"` | HubSpot spacing token between actions |
 | `separator` | `"none" \| "pipe"` | `"none"` | Render `\|` between actions (matches label-style prototype) |
 | `overflowAfter` | number | — | Collapse actions past index N into an overflow menu |
 | `overflowLabel` | string | `"More"` | Overflow button label |
@@ -806,12 +807,22 @@ These come from HubSpot UI Extensions itself, not Kanban:
 | No drag-and-drop | The UI Extensions runtime doesn't expose HTML5 drag-and-drop. Stage changes happen through an inline `Select` or menu on each card. |
 | No sticky headers | HubSpot primitives don't support `position: sticky`. Long columns scroll the header out of view — use `maxCardsPerColumn` + "Show more" to keep columns short. |
 | Column widths in HubSpot's AutoGrid | Columns share the viewport; `columnWidth` is a *minimum* (clamped to 280px). The number of columns that fit is driven by viewport width, not the prop. |
-| Rotated column labels | Collapsed columns stack each character vertically in its own `Text` (no CSS transforms available). Long stage names become tall — use `shortLabel` for those. |
+| Rotated column labels | There are no CSS transforms, so a collapsed column draws its stage label and count badge as rotated SVG images through the native `Image`. Long stage names make tall rails; use `shortLabel` for those. |
 | External-link glyph on title links | HubSpot's `Link` primitive always shows the external-link glyph when `href.external === true`. To get a title link *without* the glyph, omit `external: true`. New-tab + no-glyph is not possible today. |
 | No row expansion | Cards are read-mostly; expandable detail rows aren't supported. Route to the CRM record for full edits. |
 | No export | No built-in CSV/Excel export. Pair with a serverless function. |
 
 See [`kanban.d.ts`](../../kanban.d.ts) for the full typed API.
+
+---
+
+## Upgrading from v2
+
+Full guide: [MIGRATING.md](../../MIGRATING.md#7-kanban-selection-bar).
+
+- **Peer floor.** `@hubspot/ui-extensions >= 1.2.0`.
+- **Compact selection bar.** The v2 "Deselect all" button is now a `Close` icon, and `labels.selectAll` defaults to `(count) => "Select all {count}"` (v2: `"Select all {count} {label}"`). Pass `labels` to keep custom copy.
+- **`CrmKanban` moved** from `hs-uix/utils` to [`hs-uix/crm`](../crm/README.md), and `pageLength` is now `pageSize`.
 
 ---
 

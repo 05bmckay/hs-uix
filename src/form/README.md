@@ -8,7 +8,7 @@
 
 Declarative, config-driven FormBuilder for HubSpot UI Extensions. Define fields as data, get a complete form with validation, layout, multi-step wizards, and full HubSpot component integration.
 
-![A read-only FormBuilder with one explicitly editable field](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/form/assets/showcase-form.jpg)
+![A sectioned FormBuilder with required fields, currency and number inputs, a file upload, checkboxes, and an aligned toggle](https://raw.githubusercontent.com/05bmckay/hs-uix/main/src/form/assets/showcase-form.png)
 
 ```bash
 npm install hs-uix
@@ -1114,7 +1114,7 @@ const initialValues = useFormPrefill(data?.properties, {
 <FormBuilder fields={fields} initialValues={initialValues} onSubmit={save} />
 ```
 
-(`useRecordPropertiesCurrent` replaces the deprecated `useCrmProperties` hook in `@hubspot/ui-extensions` 1.2.0. To prefill from another record by ID, use `useRecordProperties` from `@hubspot/ui-extensions` or `useRecordPropertiesDataSource` from `hs-uix/utils`.)
+(`useRecordPropertiesCurrent` replaces the deprecated `useCrmProperties` hook in `@hubspot/ui-extensions` 1.2.0. To prefill from another record by ID, use `useRecordProperties` from `@hubspot/ui-extensions` or `useRecordPropertiesDataSource` from [`hs-uix/crm`](../crm/README.md).)
 
 ## Fields from HubSpot Properties
 
@@ -1181,20 +1181,26 @@ render an inline `LoadingSpinner` (`size="xs"`) beside the control so the
 empty dropdown reads as "still fetching" rather than broken.
 
 ```jsx
-const { options, loading } = useCrmSearchOptions({ objectType: "companies", query });
+const params = useMemo(() => ({ search: query }), [query]);
+const { options, loading } = useRecordSearchOptions(params, {
+  objectType: "companies",
+  properties: ["name"],
+  label: "name",
+});
 
 const fields = [
   { name: "company", type: "select", label: "Company", options, loading },
 ];
 ```
 
-The CRM search adapters in `hs-uix/utils` set exactly this key, so the two
+The CRM search adapters in [`hs-uix/crm`](../crm/README.md) set exactly this key, so the two
 compose with zero glue:
 
 ```jsx
-import { useCrmSearchOptions, makeCrmSearchSelectField } from "hs-uix/utils";
+import { useRecordSearchOptions, makeCrmSearchSelectField } from "hs-uix/crm";
 
-const search = useCrmSearchOptions({ objectType: "companies" });
+const params = useMemo(() => ({ search: query }), [query]);
+const search = useRecordSearchOptions(params, { objectType: "companies", properties: ["name"], label: "name" });
 const fields = [
   makeCrmSearchSelectField({ name: "company", label: "Company" }, search),
 ];
@@ -1242,7 +1248,7 @@ try {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `fields` | `FormBuilderField[]` | required | Field definitions |
-| `onSubmit` | `(values, { reset }) => void \| Promise` | required | Called on valid submit |
+| `onSubmit` | `(values, { reset, rawValues }) => void \| Promise` | required | Called on valid submit |
 | `initialValues` | `Record<string, unknown>` | `{}` | Starting values (uncontrolled) |
 | `values` | `Record<string, unknown>` | - | Controlled values |
 | `onChange` | `(values) => void` | - | Change callback (controlled) |
@@ -1389,6 +1395,15 @@ try {
 | `setFieldValue(name, value)` | `void` | Set a field value programmatically |
 | `setFieldError(name, message)` | `void` | Set a field error programmatically |
 | `setErrors(errors)` | `void` | Batch set field errors (server-side validation) |
+
+## Upgrading from v2
+
+Full guide: [MIGRATING.md](../../MIGRATING.md#5-formbuilder).
+
+- **`allValues` → `values`.** Validators (`validate(value, values, context)`), field and form `onFieldChange`, `render({ values })`, and `FieldTypePlugin.render({ values })` no longer receive `allValues`.
+- **Checkbox sizing uses `size`.** `checkbox`, `checkboxGroup`, and `radioGroup` no longer read `variant` as a size alias. `variant` only configures `select` fields.
+- **Option `readonly` → `readOnly`.** The lowercase alias is gone.
+- **CRM helpers moved.** `useRecordSearchOptions`, `makeCrmSearchSelectField`, `makeCrmSearchMultiSelectField`, and `useRecordPropertiesDataSource` import from `hs-uix/crm`.
 
 ## Peer Dependencies
 

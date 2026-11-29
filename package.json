@@ -1,7 +1,7 @@
 {
   "name": "hs-uix",
   "version": "2.4.0",
-  "description": "Production-ready tables, forms, boards, feeds, calendars, filters, and workflows for HubSpot UI Extensions",
+  "description": "Native React components for every HubSpot UI Extensions surface: CRM cards, App Pages, App Settings, and bulk actions. DataTable, FormBuilder, Kanban, Calendar, Feed, FilterBuilder, Wizard, and live CRM data.",
   "license": "MIT",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -95,7 +95,9 @@
     "utils.d.ts",
     "safe.d.ts",
     "src/**/*.d.ts",
-    "README.md"
+    "README.md",
+    "MIGRATING.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsup",
@@ -140,12 +142,26 @@
   "homepage": "https://github.com/05bmckay/hs-uix#readme",
   "keywords": [
     "hubspot",
+    "hubspot-ui-extensions",
     "ui-extensions",
+    "hubspot-crm",
+    "crm",
+    "crm-cards",
+    "app-pages",
+    "app-settings",
+    "bulk-actions",
+    "react",
+    "components",
     "datatable",
     "formbuilder",
+    "kanban",
+    "calendar",
     "feed",
     "activity-feed",
-    "crm",
+    "filter-builder",
+    "wizard",
+    "onboarding-checklist",
+    "skeleton",
     "hs-uix"
   ]
 }
