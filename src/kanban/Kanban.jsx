@@ -122,9 +122,9 @@ const DEFAULT_LABELS = {
   unassignedLane: "Unassigned",
   moveTo: "Move",
   clearAll: "Clear all",
-  selectAll: (count, label) => `Select all ${count} ${label}`,
+  selectAll: (count) => `Select\u00a0all\u00a0${count}`,
   deselectAll: "Deselect all",
-  selected: (count, label) => `${count} ${label} selected`,
+  selected: (count) => `${count}\u00a0selected`,
   filtersButton: "Filters",
   dateFrom: "From",
   dateTo: "To",
@@ -143,7 +143,7 @@ const DEFAULT_LABELS = {
 const makeRotatedTagDataUri = (label) =>
   makeStyledTextDataUri(label, {
     variant: "microcopy",
-    format: { fontWeight: "demibold" },
+    format: { fontWeight: "regular" },
     orientation: "vertical-down",
     background: { preset: "tag" },
   });
@@ -399,17 +399,15 @@ const KanbanCard = ({
   // align="start" keeps the Dropdown button / Select and the action icons on
   // a clean top baseline.
   const footerMainRow = (inlineStageControl || footerActionsNode) ? (
-    <Flex direction="row" justify="between" align="start" gap="sm">
+    <Flex direction="row" justify="between" align="center" gap="xs" wrap="nowrap">
       {inlineStageControl ? (
-        <Box alignSelf="center">{inlineStageControl}</Box>
+        <Box flex="none" alignSelf="center">{inlineStageControl}</Box>
       ) : (
-        <Box />
+        <Box flex="none" />
       )}
       {footerActionsNode ? (
-        <Box flex={1}>
-          <Flex direction="row" justify="end" align="start">
-            {footerActionsNode}
-          </Flex>
+        <Box flex="none" alignSelf="center">
+          {footerActionsNode}
         </Box>
       ) : null}
     </Flex>
@@ -809,43 +807,48 @@ const DefaultSelectionBar = ({
   const pluralForCount = (n) => countLabel(n);
   return (
     <Tile compact>
-      {/* Outer Inline with justify="between" splits the bar into two
-          clusters: count + Select/Deselect all on the left, selectionActions
-          on the right. Inline is HubSpot's primitive specifically for
-          horizontal rows of components (per the layout docs). */}
-      <Inline align="center" justify="between" gap="small">
-        <Inline align="center" gap="small">
-          <Text inline format={{ fontWeight: "demibold" }}>
-            {typeof labels.selected === "function"
-              ? labels.selected(selectedCount, pluralForCount(selectedCount))
-              : `${selectedCount} selected`}
-          </Text>
-          {!allSelected ? (
-            <Button variant="transparent" size="extra-small" onClick={onSelectAll}>
-              {typeof labels.selectAll === "function"
-                ? labels.selectAll(displayCount, pluralForCount(displayCount))
-                : labels.selectAll}
-            </Button>
-          ) : null}
-          <Button variant="transparent" size="extra-small" onClick={onDeselectAll}>
-            {labels.deselectAll}
-          </Button>
-        </Inline>
-        {(selectionActions || []).length > 0 ? (
-          <Inline align="center" gap="extra-small">
-            {selectionActions.map((action, i) => (
+      <Flex direction="row" justify="between" align="center" gap="sm" wrap="wrap">
+        <Box flex="none" alignSelf="center">
+          <Inline align="center" gap="sm">
+            <Text inline format={{ fontWeight: "demibold" }}>
+              {typeof labels.selected === "function"
+                ? labels.selected(selectedCount, pluralForCount(selectedCount))
+                : `${selectedCount} selected`}
+            </Text>
+            {!allSelected ? (
+              <Link onClick={onSelectAll}>
+                {typeof labels.selectAll === "function"
+                  ? labels.selectAll(displayCount, pluralForCount(displayCount))
+                  : labels.selectAll}
+              </Link>
+            ) : null}
+          </Inline>
+        </Box>
+        <Box flex={1} alignSelf="center">
+          <Flex direction="row" align="center" justify="end" gap="sm" wrap="wrap">
+            {(selectionActions || []).map((action, i) => (
               <Button
                 key={action.key || action.label || i}
                 variant={action.variant || "transparent"}
                 size="extra-small"
                 onClick={() => action.onClick([...selectedIds])}
               >
-                {action.icon ? <Icon name={action.icon} size="sm" /> : null} {action.label}
+                {action.icon ? <Icon name={action.icon} size="sm" /> : null}
+                {action.icon ? ` ${action.label}` : action.label}
               </Button>
             ))}
-          </Inline>
-        ) : null}
-      </Inline>
+            <Box flex="none" alignSelf="center">
+              <Icon
+                name="Close"
+                size="sm"
+                color="#516F90"
+                onClick={onDeselectAll}
+                screenReaderText={labels.deselectAll}
+              />
+            </Box>
+          </Flex>
+        </Box>
+      </Flex>
     </Tile>
   );
 };

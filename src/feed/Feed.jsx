@@ -372,13 +372,13 @@ const DefaultFeedItem = ({
     <Flex direction="row" align="center" gap="xs" wrap="nowrap">
       {collapsible ? (
         <Box flex="none" alignSelf="center">
-          <Link variant="dark" onClick={onToggleExpanded}>
-            <Icon
-              name={expanded ? "Down" : "Right"}
-              size="sm"
-              screenReaderText={expanded ? "Collapse" : "Expand"}
-            />
-          </Link>
+          <Icon
+            name={expanded ? "Down" : "Right"}
+            size="sm"
+            color="#516F90"
+            onClick={onToggleExpanded}
+            screenReaderText={expanded ? "Collapse" : "Expand"}
+          />
         </Box>
       ) : null}
       {typeIcon}

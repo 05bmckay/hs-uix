@@ -130,6 +130,8 @@ export interface OnboardingChecklistItem {
   done?: boolean;
   /** Renders the title as a native navigation Link (takes precedence over onItemClick). */
   href?: string | { url: string; external?: boolean };
+  /** Per-item checkbox toggle callback (overrides top-level onToggle). */
+  onToggle?: (item: OnboardingChecklistItem, nextDone: boolean) => void;
   /** Inline CTA shown on incomplete rows (and done rows with showCompletedActions). */
   action?: OnboardingChecklistAction;
   [key: string]: unknown;
@@ -157,6 +159,8 @@ export interface OnboardingChecklistProps {
   progress?: boolean;
   /** When provided, item titles without `href` render as link-styled Buttons invoking this with the item. */
   onItemClick?: (item: OnboardingChecklistItem) => void;
+  /** When provided, renders interactive native HubSpot Checkboxes so users can toggle items directly. */
+  onToggle?: (item: OnboardingChecklistItem, nextDone: boolean) => void;
   /** Wrap the checklist in an Accordion (open while incomplete by default). */
   collapsible?: boolean;
   /** Initial open state for collapsible mode. */

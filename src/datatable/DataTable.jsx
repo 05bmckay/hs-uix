@@ -329,6 +329,7 @@ import {
   EmptyState,
   ErrorState,
   Flex,
+  Inline,
   Input,
   Link,
   MultiSelect,
@@ -446,11 +447,17 @@ const computeAutoWidths = (columns, data) => {
       cellWidthHint = cellWidthHint || "min";
     }
 
+    // Skip columns with custom cell renderers — raw field string lengths don't
+    // reflect rendered components (StatusTags, AvatarStacks, formatted dates, etc.)
+    // and shrinking the header to "min" squeezes rendered cells or forces wrapping.
+    const hasCustomRender = typeof col.render === "function" || typeof col.renderCell === "function";
+
     // 3. Content analysis
-    if (strings.length > 0) {
+    if (!hasCustomRender && strings.length > 0) {
       const lengths = strings.map((s) => s.length);
       const maxLen = Math.max(...lengths);
       const uniqueCount = new Set(strings).size;
+      const hasSpaces = strings.some((s) => /\s/.test(s));
 
       // Boolean-like values → min
       if (values.every((v) => typeof v === "boolean") ||
@@ -458,22 +465,14 @@ const computeAutoWidths = (columns, data) => {
         widthHint = widthHint || "min";
         cellWidthHint = cellWidthHint || "min";
       }
-      // Date-like values → auto (rendered dates are often longer than raw ISO)
-      else if (strings.every((s) => DATE_PATTERN.test(s))) {
+      // Single-token short enums (e.g. "USD", "Active", "US") → min; multi-word
+      // values like owner names ("Maya Chen") stay "auto" so the header width
+      // never forces names onto two lines when the table has room.
+      else if (!hasSpaces && uniqueCount <= 5 && maxLen <= 12) {
         widthHint = widthHint || "min";
-        cellWidthHint = cellWidthHint || "auto";
+        cellWidthHint = cellWidthHint || "min";
       }
-      // Pure numbers → auto (header "min" constrains the whole column too much for inputs)
-      else if (values.every((v) => typeof v === "number")) {
-        widthHint = widthHint || "auto";
-        cellWidthHint = cellWidthHint || "auto";
-      }
-      // Small enum-like (few unique values, short strings) → min
-      else if (uniqueCount <= 5 && maxLen <= 15) {
-        widthHint = widthHint || "min";
-        cellWidthHint = cellWidthHint || "auto";
-      }
-      // Everything else (text) → auto, let the browser distribute evenly
+      // Everything else (dates, numbers, multi-word text) → auto
       else {
         widthHint = widthHint || "auto";
         cellWidthHint = cellWidthHint || "auto";
@@ -1009,8 +1008,12 @@ export const DataTable = ({
   // ---------------------------------------------------------------------------
   // Resolved labels (from labels prop, with defaults)
   // ---------------------------------------------------------------------------
-  const resolvedSelectedLabel = labels?.selected || ((count, label) => `${count}\u00a0${label}\u00a0selected`);
-  const resolvedSelectAllLabel = labels?.selectAll || ((count, label) => `Select all ${count} ${label}`);
+  const resolvedSelectedLabel = labels?.selected || (
+    recordLabel
+      ? ((count, label) => `${count}\u00a0${label}\u00a0selected`)
+      : ((count) => `${count}\u00a0selected`)
+  );
+  const resolvedSelectAllLabel = labels?.selectAll || ((count) => `Select\u00a0all\u00a0${count}`);
   const resolvedDeselectAllLabel = labels?.deselectAll || "Deselect all";
   const resolvedFiltersButtonLabel = labels?.filtersButton || "Filters";
   const resolvedClearAllLabel = labels?.clearAll || "Clear all";
@@ -1571,38 +1574,46 @@ export const DataTable = ({
           onDeselectAll: handleDeselectAll,
           selectionActions,
         }) : (
-          <Flex direction="row" gap="sm">
-            <Box flex={3}>
-              <Flex direction="row" align="center" gap="sm" wrap="nowrap">
-                <Text inline={true} format={{ fontWeight: "demibold" }}>{typeof resolvedSelectedLabel === "function" ? resolvedSelectedLabel(selectedIds.size, countLabel(selectedIds.size)) : resolvedSelectedLabel}</Text>
-                {selectedIds.size < (serverSide ? (totalCount || data.length) : allRowIds.length) && (
-                  <Button variant="transparent" size="extra-small" onClick={handleSelectAllRows}>
-                    {typeof resolvedSelectAllLabel === "function" ? resolvedSelectAllLabel(displayCount, countLabel(displayCount)) : resolvedSelectAllLabel}
-                  </Button>
-                )}
-                <Button variant="transparent" size="extra-small" onClick={handleDeselectAll}>
-                  {resolvedDeselectAllLabel}
-                </Button>
-                {selectionActions.map((action, i) => (
-                  <Button
-                    key={i}
-                    variant={action.variant || "transparent"}
-                    size="extra-small"
-                    onClick={() => action.onClick([...selectedIds])}
-                  >
-                    {action.icon && <Icon name={action.icon} size="sm" />} {action.label}
-                  </Button>
-                ))}
-              </Flex>
-            </Box>
-            {showRowCount && displayCount > 0 && (
+          <Tile compact>
+            <Flex direction="row" justify="between" align="center" gap="sm" wrap="wrap">
+              <Box flex="none" alignSelf="center">
+                <Inline align="center" gap="sm">
+                  <Text inline={true} format={{ fontWeight: "demibold" }}>
+                    {typeof resolvedSelectedLabel === "function" ? resolvedSelectedLabel(selectedIds.size, countLabel(selectedIds.size)) : resolvedSelectedLabel}
+                  </Text>
+                  {selectedIds.size < (serverSide ? (totalCount || data.length) : allRowIds.length) && (
+                    <Link onClick={handleSelectAllRows}>
+                      {typeof resolvedSelectAllLabel === "function" ? resolvedSelectAllLabel(displayCount, countLabel(displayCount)) : resolvedSelectAllLabel}
+                    </Link>
+                  )}
+                </Inline>
+              </Box>
               <Box flex={1} alignSelf="center">
-                <Flex direction="row" justify="end">
-                  <CollectionCount text={recordCountLabel} bold={rowCountBold} />
+                <Flex direction="row" align="center" justify="end" gap="sm" wrap="wrap">
+                  {selectionActions.map((action, i) => (
+                    <Button
+                      key={action.key || action.label || i}
+                      variant={action.variant || "transparent"}
+                      size="extra-small"
+                      onClick={() => action.onClick([...selectedIds])}
+                    >
+                      {action.icon && <Icon name={action.icon} size="sm" />}
+                      {action.icon ? ` ${action.label}` : action.label}
+                    </Button>
+                  ))}
+                  <Box flex="none" alignSelf="center">
+                    <Icon
+                      name="Close"
+                      size="sm"
+                      color="#516F90"
+                      onClick={handleDeselectAll}
+                      screenReaderText={resolvedDeselectAllLabel}
+                    />
+                  </Box>
                 </Flex>
               </Box>
-            )}
-          </Flex>
+            </Flex>
+          </Tile>
         )
       )}
 
@@ -1665,7 +1676,13 @@ export const DataTable = ({
                   />
                 </TableHeader>
               )}
-              {showExpandColumn && <TableHeader width="min" />}
+              {showExpandColumn && (
+                <TableHeader width="min">
+                  <AutoGrid columnWidth={20} gap="flush">
+                    <Box />
+                  </AutoGrid>
+                </TableHeader>
+              )}
               {columns.map((col) => {
                 const headerAlign = (resolvedEditMode === "inline" && col.editable) ? undefined : col.align;
                 const headerWidth = getHeaderWidth(col);
@@ -1761,7 +1778,9 @@ export const DataTable = ({
                   {showExpandColumn && (
                     <TableCell width="min">
                       <Icon
-                        name={expandedRowIds.has(item.row[rowIdField]) ? "upCarat" : "downCarat"}
+                        name={expandedRowIds.has(item.row[rowIdField]) ? "Down" : "Right"}
+                        size="sm"
+                        color="#516F90"
                         onClick={() => toggleRowExpanded(item.row[rowIdField])}
                         screenReaderText={expandedRowIds.has(item.row[rowIdField]) ? "Collapse row" : "Expand row"}
                       />
@@ -1796,17 +1815,27 @@ export const DataTable = ({
                         {(() => {
                           const resolvedRowActions = typeof rowActions === "function" ? rowActions(item.row) : rowActions;
                           const actions = Array.isArray(resolvedRowActions) ? resolvedRowActions : [];
-                          return actions.map((action, i) => (
-                            <Button
-                              key={i}
-                              variant={action.variant || "transparent"}
-                              size="extra-small"
-                              onClick={() => action.onClick(item.row)}
-                            >
-                              {action.icon && <Icon name={action.icon} size="sm" />}
-                              {action.label && ` ${action.label}`}
-                            </Button>
-                          ));
+                          return actions.map((action, i) =>
+                            action.variant ? (
+                              <Button
+                                key={i}
+                                variant={action.variant}
+                                size="extra-small"
+                                onClick={() => action.onClick(item.row)}
+                              >
+                                {action.icon && <Icon name={action.icon} size="sm" />}
+                                {action.label && (action.icon ? ` ${action.label}` : action.label)}
+                              </Button>
+                            ) : (
+                              <Link
+                                key={i}
+                                onClick={() => action.onClick(item.row)}
+                              >
+                                {action.icon && <Icon name={action.icon} size="sm" />}
+                                {action.label && (action.icon ? ` ${action.label}` : action.label)}
+                              </Link>
+                            )
+                          );
                         })()}
                       </Flex>
                     </TableCell>
@@ -1824,7 +1853,13 @@ export const DataTable = ({
                 : (
                   <TableRow>
                     {selectable && <TableHeader width="min" />}
-                    {showExpandColumn && <TableHeader width="min" />}
+                    {showExpandColumn && (
+                <TableHeader width="min">
+                  <AutoGrid columnWidth={20} gap="flush">
+                    <Box />
+                  </AutoGrid>
+                </TableHeader>
+              )}
                     {columns.map((col) => {
                       const footerDef = col.footer;
                       const content = typeof footerDef === "function"

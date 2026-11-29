@@ -102,8 +102,8 @@ export const Wizard = ({
   showStepHeader = true,
   labels: labelOverrides,
   renderFooter,
-  navFlex = 1,
-  contentFlex = 3,
+  navFlex = 2,
+  contentFlex = 5,
   sideNavProps,
   stepIndicatorProps,
 }) => {
@@ -208,31 +208,36 @@ export const Wizard = ({
   const stepNames = getStepNames(steps);
 
   const verticalNav = (
-    <SideNav value={currentStep.id} aria-label="Steps" {...(sideNavProps || {})}>
-      {steps.map((s, i) => {
-        const status = getStepStatus(steps, i, { currentIndex, completedIds });
-        const isCurrent = i === currentIndex;
-        const reachable = isStepReachable(steps, i, {
-          currentIndex,
-          completedIds,
-          allowJumpAhead,
-        });
-        return (
-          <SideNavItem
-            key={s.id}
-            value={s.id}
-            title={stepNames[i]}
-            active={isCurrent}
-            disabled={!reachable && !isCurrent}
-            statusDot={statusDotFor(status, isCurrent)}
-            count={s.optional ? labels.optional : undefined}
-            onClick={() => {
-              if (reachable && !isCurrent) goTo(i);
-            }}
-          />
-        );
-      })}
-    </SideNav>
+    <Flex direction="row" gap="md" wrap="nowrap">
+      <Box />
+      <Box flex={1}>
+        <SideNav value={currentStep.id} aria-label="Steps" {...(sideNavProps || {})}>
+          {steps.map((s, i) => {
+            const status = getStepStatus(steps, i, { currentIndex, completedIds });
+            const isCurrent = i === currentIndex;
+            const reachable = isStepReachable(steps, i, {
+              currentIndex,
+              completedIds,
+              allowJumpAhead,
+            });
+            return (
+              <SideNavItem
+                key={s.id}
+                value={s.id}
+                title={stepNames[i]}
+                active={isCurrent}
+                disabled={!reachable && !isCurrent}
+                statusDot={statusDotFor(status, isCurrent)}
+                count={s.optional ? labels.optional : undefined}
+                onClick={() => {
+                  if (reachable && !isCurrent) goTo(i);
+                }}
+              />
+            );
+          })}
+        </SideNav>
+      </Box>
+    </Flex>
   );
 
   const horizontalNav = (
@@ -277,7 +282,7 @@ export const Wizard = ({
 
   if (orientation === "vertical" && showStepNav) {
     return (
-      <Flex direction="row" gap="lg" align="start">
+      <Flex direction="row" gap="lg" align="start" wrap="nowrap">
         <Box flex={navFlex}>{verticalNav}</Box>
         <Box flex={contentFlex}>{content}</Box>
       </Flex>

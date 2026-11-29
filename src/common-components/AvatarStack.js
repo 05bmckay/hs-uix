@@ -113,24 +113,6 @@ export const makeAvatarStackDataUri = (rawEntries, opts = {}) => {
 
   const size = resolveSize(sizeProp);
 
-  // Step resolution: explicit `step` wins; else derive from `overlap`; else
-  // default to ~42% overlap (matches HubSpot's native look at md=24 where
-  // step=14 → overlap=10).
-  let step;
-  if (stepProp != null) {
-    step = stepProp;
-  } else if (overlapProp != null) {
-    // Clamp so step stays positive (avatars can't overlap by more than their
-    // own diameter or the layout math breaks).
-    const clampedOverlap = Math.max(0, Math.min(size - 1, overlapProp));
-    step = size - clampedOverlap;
-  } else {
-    // Default ~35% overlap (step ≈ 65% of diameter). At md=24 → step=16 / 8px
-    // overlap. Slightly less overlap than HubSpot's native look so the initials
-    // stay legible when stacks run deep.
-    step = Math.round(size * 0.65);
-  }
-
   const entries = (rawEntries || []).map(normalizeEntry).filter(Boolean);
   if (entries.length === 0) return null;
 
@@ -140,6 +122,24 @@ export const makeAvatarStackDataUri = (rawEntries, opts = {}) => {
     overflowCount > 0
       ? [...entries.slice(0, maxVisible - 1), { overflow: overflowCount }]
       : visible;
+
+  const hasTwoLetterText = slots.some((s) => !s.src && !s.overflow && (s.letter || "").length > 1);
+
+  // Step resolution: explicit `step` wins; else derive from `overlap`; else
+  // pick a gentle overlap that keeps 2-letter initials 100% uncovered while
+  // preserving the stacked halo look (~15% overlap for 2-letter initials,
+  // ~28% for 1-letter/photo avatars).
+  let step;
+  if (stepProp != null) {
+    step = stepProp;
+  } else if (overlapProp != null) {
+    // Clamp so step stays positive (avatars can't overlap by more than their
+    // own diameter or the layout math breaks).
+    const clampedOverlap = Math.max(0, Math.min(size - 1, overlapProp));
+    step = size - clampedOverlap;
+  } else {
+    step = Math.round(size * (hasTwoLetterText ? 0.86 : 0.72));
+  }
 
   const count = slots.length;
   const r = size / 2;
@@ -181,18 +181,19 @@ export const makeAvatarStackDataUri = (rawEntries, opts = {}) => {
 
     const letter = slot.letter || "?";
     const bgColor = slot.color || pickColor(letter, colors, i);
+    const letterFontSize = Math.round(size * (letter.length > 1 ? 0.34 : 0.46));
     return (
       halo +
       `<circle cx="${cx}" cy="${r}" r="${r}" fill="${bgColor}" />` +
       `<text x="${cx}" y="${r + 1}" text-anchor="middle" dominant-baseline="central" ` +
         `font-family="${fontFamilyAttr}" ` +
-        `font-size="${Math.round(size * 0.46)}" font-weight="700" fill="#ffffff">${escapeXmlAttr(letter)}</text>`
+        `font-size="${letterFontSize}" font-weight="700" fill="#ffffff">${escapeXmlAttr(letter)}</text>`
     );
   });
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
-      `width="${width}" height="${height}">` +
+      `width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMid meet">` +
     defs +
     pieces.join("") +
     `</svg>`;

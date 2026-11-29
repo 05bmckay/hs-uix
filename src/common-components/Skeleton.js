@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import React from "react";
-import { Flex, Image } from "@hubspot/ui-extensions";
+import { Box, Flex, Image } from "@hubspot/ui-extensions";
 import { PageBreadcrumbs, PageHeader } from "@hubspot/ui-extensions/pages";
 import { makeSkeletonDataUri } from "./skeletonSvg.js";
 import {
@@ -70,19 +70,23 @@ const renderShape = (spec, key, alt = DEFAULT_ALT) => {
     case "board":
       return React.createElement(
         Flex,
-        { key, direction: "row", gap: "md" },
+        { key, direction: "row", gap: "md", wrap: "nowrap" },
         ...Array.from({ length: spec.columns ?? 3 }, (_, c) =>
           React.createElement(
-            Flex,
-            { key: `lane-${c}`, direction: "column", gap: "sm" },
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: "sm", alt: nextAlt() }),
-            ...Array.from({ length: spec.cardsPerColumn ?? 3 }, (_, i) =>
-              React.createElement(SkeletonBox, {
-                key: `card-${i}`,
-                width: "sm",
-                height: 64,
-                alt: nextAlt(),
-              })
+            Box,
+            { key: `lane-${c}`, flex: 1 },
+            React.createElement(
+              Flex,
+              { direction: "column", gap: "sm" },
+              React.createElement(Skeleton, { variant: "text", lines: 1, width: "sm", alt: nextAlt() }),
+              ...Array.from({ length: spec.cardsPerColumn ?? 3 }, (_, i) =>
+                React.createElement(SkeletonBox, {
+                  key: `card-${i}`,
+                  width: "sm",
+                  height: 64,
+                  alt: nextAlt(),
+                })
+              )
             )
           )
         )
@@ -131,13 +135,17 @@ const renderShape = (spec, key, alt = DEFAULT_ALT) => {
     case "stats":
       return React.createElement(
         Flex,
-        { key, direction: "row", gap: "lg", wrap: "wrap" },
+        { key, direction: "row", gap: "lg", wrap: "nowrap" },
         ...Array.from({ length: spec.columns ?? 3 }, (_, i) =>
           React.createElement(
-            Flex,
-            { key: `stat-${i}`, direction: "column", gap: "xs" },
-            React.createElement(Skeleton, { variant: "text", lines: 1, width: 60, height: 10, alt: nextAlt() }),
-            React.createElement(SkeletonBox, { width: 100, height: 28, alt: nextAlt() })
+            Box,
+            { key: `stat-${i}`, flex: 1 },
+            React.createElement(
+              Flex,
+              { direction: "column", gap: "xs" },
+              React.createElement(Skeleton, { variant: "text", lines: 1, width: 60, height: 10, alt: nextAlt() }),
+              React.createElement(SkeletonBox, { width: 100, height: 28, alt: nextAlt() })
+            )
           )
         )
       );
@@ -145,26 +153,34 @@ const renderShape = (spec, key, alt = DEFAULT_ALT) => {
       // Side navigation + workspace (MasterDetailPage, SettingsPage shells).
       return React.createElement(
         Flex,
-        { key, direction: "row", gap: "lg", align: "start" },
+        { key, direction: "row", gap: "lg", align: "start", wrap: "nowrap" },
         React.createElement(
-          Flex,
-          { key: "nav", direction: "column", gap: "sm" },
-          ...Array.from({ length: spec.rows ?? 5 }, (_, i) =>
-            React.createElement(Skeleton, {
-              key: `nav-${i}`,
-              variant: "text",
-              lines: 1,
-              width: "sm",
-              alt: nextAlt(),
-            })
+          Box,
+          { key: "nav", flex: 1 },
+          React.createElement(
+            Flex,
+            { direction: "column", gap: "sm" },
+            ...Array.from({ length: spec.rows ?? 5 }, (_, i) =>
+              React.createElement(Skeleton, {
+                key: `nav-${i}`,
+                variant: "text",
+                lines: 1,
+                width: "sm",
+                alt: nextAlt(),
+              })
+            )
           )
         ),
         React.createElement(
-          Flex,
-          { key: "main", direction: "column", gap: "md" },
-          React.createElement(Skeleton, { variant: "text", lines: 1, width: "md", height: 18, alt: nextAlt() }),
-          React.createElement(SkeletonText, { lines: 3, width: "lg", alt: nextAlt() }),
-          React.createElement(SkeletonBox, { width: "lg", height: spec.height ?? 160, alt: nextAlt() })
+          Box,
+          { key: "main", flex: 3 },
+          React.createElement(
+            Flex,
+            { direction: "column", gap: "md" },
+            React.createElement(Skeleton, { variant: "text", lines: 1, width: "md", height: 18, alt: nextAlt() }),
+            React.createElement(SkeletonText, { lines: 3, width: "lg", alt: nextAlt() }),
+            React.createElement(SkeletonBox, { width: "lg", height: spec.height ?? 160, alt: nextAlt() })
+          )
         )
       );
     case "chip":

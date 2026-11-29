@@ -181,22 +181,26 @@ export const SettingsPage = ({
   const saveBar =
     barVisible && !useNativeSettingsView ? (
       <Tile compact>
-        <Flex direction="row" justify="between" align="center" gap="sm" wrap="wrap">
-          <Text format={{ fontWeight: "demibold" }}>{labels.unsavedChanges(count)}</Text>
-          <Flex direction="row" gap="xs" align="center" wrap="nowrap">
-            <Button variant="secondary" size="sm" onClick={handleCancel} disabled={isSaving}>
-              {labels.cancel}
-            </Button>
-            <LoadingButton
-              variant="primary"
-              size="sm"
-              loading={isSaving}
-              disabled={!onSave || (!dirty && !activeError)}
-              onClick={handleSave}
-            >
-              {labels.save}
-            </LoadingButton>
-          </Flex>
+        <Flex direction="row" justify="between" align="center" gap="sm" wrap="nowrap">
+          <Box flex={1}>
+            <Text format={{ fontWeight: "demibold" }}>{labels.unsavedChanges(count)}</Text>
+          </Box>
+          <Box>
+            <Flex direction="row" gap="xs" align="center" justify="end" wrap="nowrap">
+              <Button variant="secondary" size="sm" onClick={handleCancel} disabled={isSaving}>
+                {labels.cancel}
+              </Button>
+              <LoadingButton
+                variant="primary"
+                size="sm"
+                loading={isSaving}
+                disabled={!onSave || (!dirty && !activeError)}
+                onClick={handleSave}
+              >
+                {labels.save}
+              </LoadingButton>
+            </Flex>
+          </Box>
         </Flex>
       </Tile>
     ) : null;
@@ -246,14 +250,19 @@ export const SettingsPage = ({
         }}
       />
     ) : (
-      <SideNav
-        value={activeSectionId ?? undefined}
-        headingText={navHeading}
-        aria-label={navHeading || labels.navigation}
-        {...(sideNavProps || {})}
-      >
-        {sections.map(renderNavItem)}
-      </SideNav>
+      <Flex direction="row" gap="md" wrap="nowrap">
+        <Box />
+        <Box flex={1}>
+          <SideNav
+            value={activeSectionId ?? undefined}
+            headingText={navHeading}
+            aria-label={navHeading || labels.navigation}
+            {...(sideNavProps || {})}
+          >
+            {sections.map(renderNavItem)}
+          </SideNav>
+        </Box>
+      </Flex>
     )
   ) : null;
 

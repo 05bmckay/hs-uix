@@ -184,9 +184,10 @@ describe("BulkActionRunner — review step", () => {
         runItem={() => {}}
       />
     );
-    expect(stat(renderer, "Selected").props.number).toBe("3");
+    expect(renderer.find(StatusTag).text).toBe("3 contacts selected");
     expect(stat(renderer, "Will process")).toBeUndefined();
     expect(renderer.find(StepIndicator).props.stepNames).toEqual(["Review", "Run"]);
+    expect(renderer.find(StepIndicator).props.variant).toBe("default");
     expect(renderer.find(TableBody).findAllChildren(TableRow)).toHaveLength(3);
     expect(button(renderer, "Run on 3 contacts")).toBeTruthy();
   });

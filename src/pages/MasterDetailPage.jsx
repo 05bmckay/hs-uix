@@ -370,11 +370,21 @@ export const MasterDetailPage = ({
       </Flex>
     ) : null;
 
+  // HubSpot's native SideNavItem extends its active highlight ~14px to the left
+  // of <SideNav>. Giving SideNav a 16px left gutter (empty Box + gap="md") stops
+  // ancestor Flex overflow rules from clipping the active pill & status dot.
+  const insetSideNav = (
+    <Flex direction="row" gap="md" wrap="nowrap">
+      <Box />
+      <Box flex={1}>{sideNav}</Box>
+    </Flex>
+  );
+
   const navColumn = (
     <Flex direction="column" gap="sm">
       {searchBox}
       {noMatches}
-      {sideNav}
+      {insetSideNav}
     </Flex>
   );
 

@@ -6,6 +6,7 @@ import {
   Checkbox,
   CurrencyInput,
   Icon as HsIcon,
+  Image,
   Link,
   NumberInput,
   StepperInput,
@@ -41,13 +42,11 @@ const render = (node) => {
 
 const bodyRows = (renderer) => renderer.find(TableBody).findAllChildren(TableRow);
 
-/** Toggle Links (hs-uix Icon renders a clickable native Icon inside a Link). */
+/** Expand/collapse toggle Images (thin HubSpot chevrons rendered via clickable Icon SVG). */
 const expandToggles = (renderer) =>
   renderer
-    .findAll(Link)
-    .filter((link) =>
-      link.maybeFind(HsIcon, (icon) => /^(Expand|Collapse) row$/.test(icon.props.screenReaderText))
-    );
+    .findAll(Image)
+    .filter((img) => /^(Expand|Collapse) row$/.test(img.props.alt));
 
 const detailTexts = (renderer) =>
   renderer
@@ -157,8 +156,8 @@ describe("DataTable row expansion — expandOn", () => {
     expect(rows).toHaveLength(4);
     expect(rows[2].find(Text).text).toBe("Detail for Globex");
 
-    const toggle = expandToggles(renderer)[1].find(HsIcon);
-    expect(toggle.props.screenReaderText).toBe("Collapse row");
+    const toggleIcon = expandToggles(renderer)[1];
+    expect(toggleIcon.props.alt).toBe("Collapse row");
     expandToggles(renderer)[1].trigger("onClick");
     expect(onExpandedRowsChange).toHaveBeenLastCalledWith([]);
     expect(detailTexts(renderer)).toEqual([]);
@@ -187,7 +186,7 @@ describe("DataTable row expansion — expandOn", () => {
     const contentLinks = renderer
       .find(TableBody)
       .findAll(Link)
-      .filter((link) => !link.maybeFind(HsIcon));
+      .filter((link) => !link.maybeFind(HsIcon) && !link.maybeFind(Image));
     expect(contentLinks).toHaveLength(6);
     contentLinks[2].trigger("onClick"); // first cell of row 2
     expect(detailTexts(renderer)).toEqual(["Detail for Globex"]);

@@ -240,21 +240,27 @@ const MONTH_EVENT_STYLES = new Set(["statusTag", "tag"]);
 // are derived from MONTH_COL_WIDTH (~6.4px/char at the tag font); StatusTag
 // reserves extra room for its leading dot. Override via `monthEventMaxChars`.
 const monthLabelMaxChars = (style) => {
-  // A little extra overhead + a slightly fat per-char estimate keep the cut
-  // clear of the column edge, so the native TruncateString never overflows and
-  // appends its own "…".
-  const overhead = style === "tag" ? 34 : 46; // pill padding (+ dot for statusTag)
-  return Math.max(6, Math.floor((MONTH_COL_WIDTH - overhead) / 6.6));
+  // Compact time prefixes ("9:30a", "11a") plus clean padding budgets keep
+  // month chips readable inside 120px day cells without clipping the ellipsis.
+  const overhead = style === "tag" ? 24 : 32;
+  return Math.max(10, Math.floor((MONTH_COL_WIDTH - overhead) / 6.6));
 };
 
-// Hard-cut a label to `max` characters — no trailing ellipsis. Cutting cleanly
-// (rather than appending "…") keeps the chips tidy; because we cut to a budget
-// that fits the column, the tag's native TruncateString sees a fitting string
-// and doesn't add its own "…" either.
+const formatCompactMonthTime = (date) => {
+  if (!date) return "";
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  const period = hours >= 12 ? "p" : "a";
+  const h12 = hours % 12 || 12;
+  return minutes === 0
+    ? `${h12}${period}`
+    : `${h12}:${String(minutes).padStart(2, "0")}${period}`;
+};
+
 const truncateMonthLabel = (value, max) => {
   const s = String(value == null ? "" : value);
   if (!max || s.length <= max) return s;
-  return s.slice(0, max).trimEnd();
+  return `${s.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 };
 
 
@@ -265,7 +271,7 @@ const truncateMonthLabel = (value, max) => {
 // width instead let the table COMPRESS columns unequally: an empty day (whose
 // only content is the scalable spacer image) lost width to days whose StatusTags
 // resisted via their min-content, smushing the empty column to nothing.
-const MONTH_COL_WIDTH = 136;
+const MONTH_COL_WIDTH = 120;
 
 // Time-grid (week/day) day-column widths. Day columns need EQUAL fixed NUMERIC
 // widths — width="max" makes a single column greedy (it grabs all slack),
@@ -442,7 +448,7 @@ const MonthChip = ({ event, day, overlayMode, renderEventDetail, onEventClick, l
   const variant = VALID_VARIANTS.has(event.color) ? event.color : "default";
   const startHasTime =
     event.start && (event.start.getHours() !== 0 || event.start.getMinutes() !== 0);
-  const time = isStartDay && startHasTime ? `${formatTime(event.start)} ` : "";
+  const time = isStartDay && startHasTime ? `${formatCompactMonthTime(event.start)} ` : "";
   const prefix = isStartDay ? "" : "→ ";
   const maxChars = monthEventMaxChars != null ? monthEventMaxChars : monthLabelMaxChars(monthEventStyle);
   const label = truncateMonthLabel(`${prefix}${time}${event.title || "--"}`, maxChars);
@@ -714,7 +720,7 @@ const MonthView = ({
   };
 
   return (
-    <Table bordered={true} flush={true}>
+    <Table bordered={true} flush={true} density="compact">
       <TableHead>
         <TableRow>
           {headers.map((h) => (
@@ -812,7 +818,7 @@ const ResourceView = ({ days, now, lanes, maxEventsPerDay, chipProps, labels, re
   const rangeEnd = endOfDay(days[days.length - 1]);
 
   return (
-    <Table bordered={true} flush={true}>
+    <Table bordered={true} flush={true} density="compact">
       <TableHead>
         <TableRow>
           <TableHeader width={RESOURCE_LABEL_COL_WIDTH}>{String(labels.resource).toUpperCase()}</TableHeader>

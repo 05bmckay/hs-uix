@@ -105,7 +105,7 @@ const renderInlineActions = ({ primaryAction, secondaryActions, actions }) => {
   const primary = isInlineAction(primaryAction) ? primaryAction : null;
   if (actions == null && !primary && secondary.length === 0) return null;
   return (
-    <Flex direction="row" gap="xs" align="center" wrap="wrap">
+    <Flex direction="row" gap="xs" align="center" justify="end" wrap="wrap">
       {actions}
       {secondary.map((action, index) => (
         <Button

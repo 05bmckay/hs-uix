@@ -17,7 +17,9 @@
 import React from "react";
 import {
   Accordion,
+  Box,
   Button,
+  Checkbox,
   Flex,
   Icon,
   Link,
@@ -70,6 +72,7 @@ export const OnboardingChecklist = ({
   description,
   progress = true,
   onItemClick,
+  onToggle,
   collapsible = false,
   defaultOpen,
   showCompletedActions = false,
@@ -98,29 +101,53 @@ export const OnboardingChecklist = ({
   const rows = validItems.map((item, index) => {
     const key = item.id != null ? String(item.id) : `item-${index}`;
     const showAction = item.action && (!item.done || showCompletedActions);
+    const toggleHandler = typeof item.onToggle === "function" ? item.onToggle : onToggle;
+    const isInteractiveToggle = typeof toggleHandler === "function" && !item.href && !onItemClick;
+    const descString =
+      typeof item.description === "string" || typeof item.description === "number"
+        ? String(item.description)
+        : undefined;
+
     return (
       <Flex key={key} direction="row" justify="between" align="center" gap="sm" wrap="nowrap">
-        <Flex direction="row" align="center" gap="xs" wrap="nowrap">
-          <Icon
-            name={item.done ? "checkCircle" : "circleHollow"}
-            color={item.done ? "success" : "inherit"}
-            size="sm"
-            screenReaderText={item.done ? "Complete" : "Not started"}
-          />
-          <Flex direction="column" gap="flush">
-            {renderItemTitle(item)}
-            {item.description != null ? renderDescription(item.description) : null}
-          </Flex>
-        </Flex>
+        <Box flex={1}>
+          {isInteractiveToggle ? (
+            <Checkbox
+              name={`checklist-${key}`}
+              checked={Boolean(item.done)}
+              description={descString}
+              onChange={(checked) => toggleHandler(item, Boolean(checked))}
+            >
+              {nodeTextOr(item.title, key)}
+            </Checkbox>
+          ) : (
+            <Flex direction="column" gap="flush">
+              <Flex direction="row" align="center" gap="xs" wrap="nowrap">
+                <Box flex="none" alignSelf="center">
+                  <Icon
+                    name={item.done ? "checkCircle" : "circleHollow"}
+                    color={item.done ? "success" : "inherit"}
+                    size="sm"
+                    screenReaderText={item.done ? "Complete" : "Not started"}
+                  />
+                </Box>
+                <Box flex={1}>{renderItemTitle(item)}</Box>
+              </Flex>
+              {item.description != null ? renderDescription(item.description) : null}
+            </Flex>
+          )}
+        </Box>
         {showAction ? (
-          <Button
-            size="xs"
-            variant={item.action.variant || "secondary"}
-            onClick={item.action.onClick}
-            disabled={item.action.disabled}
-          >
-            {item.action.label}
-          </Button>
+          <Box flex="none" alignSelf="center">
+            <Button
+              size="xs"
+              variant={item.action.variant || "secondary"}
+              onClick={item.action.onClick}
+              disabled={item.action.disabled}
+            >
+              {item.action.label}
+            </Button>
+          </Box>
         ) : null}
       </Flex>
     );

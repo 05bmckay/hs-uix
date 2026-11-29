@@ -1857,14 +1857,15 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
           isFieldLoading
         );
 
-      case "toggle":
-        return (
+      case "toggle": {
+        const effectiveLabelDisplay = field.labelDisplay || "top";
+        const toggleEl = (
           <Toggle
             name={field.name}
             label={field.label}
             checked={!!fieldValue}
             size={field.size || "md"}
-            labelDisplay={field.labelDisplay || "top"}
+            labelDisplay={effectiveLabelDisplay === "top" && field.label ? "hidden" : effectiveLabelDisplay}
             textChecked={field.textChecked}
             textUnchecked={field.textUnchecked}
             readOnly={isReadOnly}
@@ -1873,6 +1874,20 @@ export const FormBuilder = forwardRef(function FormBuilder(props, ref) {
             {...(field.fieldProps || {})}
           />
         );
+        // Native HubSpot <Toggle labelDisplay="top"> adds ~12px more vertical
+        // label height than <Select>/<Input>, misaligning multi-column rows.
+        // Drawing the top label with <Text> + labelDisplay="hidden" keeps the
+        // accessible label while aligning both the text and control top edges.
+        if (effectiveLabelDisplay === "top" && field.label) {
+          return (
+            <Flex direction="column" gap="xs">
+              <Text format={{ fontWeight: "demibold" }}>{field.label}</Text>
+              {toggleEl}
+            </Flex>
+          );
+        }
+        return toggleEl;
+      }
 
       case "checkbox":
         return (

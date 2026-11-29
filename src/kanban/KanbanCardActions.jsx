@@ -3,6 +3,7 @@ import {
   Button,
   Dropdown,
   Flex,
+  Inline,
   Text,
 } from "@hubspot/ui-extensions";
 import { Icon } from "../common-components/Icon.js";
@@ -107,9 +108,9 @@ export const KanbanCardActions = ({
   const justify = align === "end" ? "end" : align === "between" ? "between" : "start";
 
   return (
-    <Flex direction="row" align="end" justify={justify} gap={gap}>
+    <Inline align="center" justify={justify} gap={gap}>
       {renderedPrimary}
       {renderedOverflow}
-    </Flex>
+    </Inline>
   );
 };

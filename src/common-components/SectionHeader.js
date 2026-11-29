@@ -1,5 +1,5 @@
 import React from "react";
-import { Flex, Heading, Text } from "@hubspot/ui-extensions";
+import { Box, Flex, Heading, Text } from "@hubspot/ui-extensions";
 
 export const SectionHeader = ({
   title,
@@ -35,8 +35,8 @@ export const SectionHeader = ({
 
   return React.createElement(
     Flex,
-    { direction: "row", justify: "between", align: "start", gap: "sm" },
-    content,
-    actions
+    { direction: "row", justify: "between", align: "start", gap: "sm", wrap: "nowrap" },
+    React.createElement(Box, { flex: 1 }, content),
+    React.createElement(Box, null, actions)
   );
 };

@@ -23,11 +23,32 @@ export const coerceError = (error) => {
   return true;
 };
 
-export const prettifyPropertyName = (name) =>
-  String(name || "")
+const STANDARD_PROPERTY_LABELS = {
+  firstname: "First name",
+  lastname: "Last name",
+  lifecyclestage: "Lifecycle stage",
+  hs_lead_status: "Lead status",
+  dealstage: "Deal stage",
+  dealname: "Deal name",
+  closedate: "Close date",
+  createdate: "Create date",
+  hs_lastmodifieddate: "Last modified",
+  hubspot_owner_id: "Owner",
+  annualrevenue: "Annual revenue",
+  jobtitle: "Job title",
+  phone: "Phone number",
+  mobilephone: "Mobile phone",
+  num_associated_deals: "Associated deals",
+};
+
+export const prettifyPropertyName = (name) => {
+  const key = String(name || "");
+  if (STANDARD_PROPERTY_LABELS[key]) return STANDARD_PROPERTY_LABELS[key];
+  return key
     .replace(/^hs_/, "")
     .replace(/_/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
+};
 
 export const inferCrmColumns = (properties = EMPTY_ARRAY) =>
   properties.map((property) => ({

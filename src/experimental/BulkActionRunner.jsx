@@ -19,7 +19,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
+  Box,
   Button,
+  Divider,
   EmptyState,
   Flex,
   ProgressBar,
@@ -295,13 +297,16 @@ export const BulkActionRunner = ({
   const header =
     title != null || description != null ? <SectionHeader title={title} description={description} /> : null;
   const steps = showSteps ? (
-    <StepIndicator stepNames={stepNames} currentStep={currentStep} variant="compact" />
+    <StepIndicator stepNames={stepNames} currentStep={currentStep} variant="default" circleSize="sm" />
   ) : null;
 
   const footer = (primary, secondary) => (
-    <Flex direction="row" gap="xs" align="center" wrap="wrap">
-      {primary}
-      {secondary}
+    <Flex direction="column" gap="sm">
+      <Divider />
+      <Flex direction="row" gap="xs" align="center" wrap="wrap">
+        {primary}
+        {secondary}
+      </Flex>
     </Flex>
   );
   const cancelButton = onClose ? (
@@ -331,31 +336,49 @@ export const BulkActionRunner = ({
             },
           ];
     return (
-      <Flex direction="column" gap="md">
-        <Statistics>
-          <StatisticsItem label={labels.selected} number={String(selection.selectedCount)} />
-          {truncated ? <StatisticsItem label={labels.willProcess} number={String(processIds.length)} /> : null}
-        </Statistics>
+      <Flex direction="column" gap="sm">
         {truncated ? (
-          <Alert variant="warning" title={labels.truncatedTitle(processIds.length)}>
-            {labels.truncatedMessage(selection.selectedCount, processIds.length, label)}
-          </Alert>
+          <>
+            <Statistics>
+              <StatisticsItem label={labels.selected} number={String(selection.selectedCount)} />
+              <StatisticsItem label={labels.willProcess} number={String(processIds.length)} />
+            </Statistics>
+            <Alert variant="warning" title={labels.truncatedTitle(processIds.length)}>
+              {labels.truncatedMessage(selection.selectedCount, processIds.length, label)}
+            </Alert>
+          </>
         ) : null}
         {showPreview ? (
           <Flex direction="column" gap="xs">
-            <Text format={{ fontWeight: "demibold" }}>{labels.preview}</Text>
+            <Flex direction="row" justify="between" align="center" gap="sm" wrap="nowrap">
+              <Box flex={1} alignSelf="center">
+                <Text format={{ fontWeight: "demibold" }}>{labels.preview}</Text>
+              </Box>
+              {!truncated ? (
+                <Box alignSelf="center">
+                  <StatusTag variant="info">
+                    {`${formatRecordCount(selection.selectedCount, label)} selected`}
+                  </StatusTag>
+                </Box>
+              ) : null}
+            </Flex>
             <DataTable
               data={previewRows}
               columns={columns}
               rowIdField={rowIdField}
               pageSize={previewPageSize}
               showSearch={false}
-              density="condensed"
+              showRowCount={false}
+              density="compact"
               recordLabel={label}
               loading={previewLoading}
               error={previewError}
             />
           </Flex>
+        ) : !truncated ? (
+          <StatusTag variant="info">
+            {`${formatRecordCount(selection.selectedCount, label)} selected`}
+          </StatusTag>
         ) : null}
         {footer(
           <Button variant="primary" onClick={goFromReview} disabled={previewLoading}>
