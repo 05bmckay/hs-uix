@@ -181,6 +181,7 @@ export {
   SafeKanban,
   SafeKeyValueList,
   SafeMultiSelect,
+  SafeScoreCircle,
   SafeSelect,
   SafeStatisticsTrend,
   SafeStepIndicator,

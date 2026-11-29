@@ -1,5 +1,6 @@
 export * from "./crmAnalytics";
 export * from "./BulkActionRunner";
+export * from "./ExpandableSection";
 import type { SkeletonWidth } from "../common-components/Skeleton";
 
 export type { SkeletonWidth };

@@ -49,6 +49,7 @@ import {
 | `SafeIcon` | `name` | Valid → native pass-through. Known alias (`duplicate`→`copy`, `alert`→`warning`, `trash`→`delete`, …) → repaired with one-time warn. Unknown → alert-colored `xCircle` placeholder with `screenReaderText="Invalid icon: <name>"`. |
 | `SafeEmptyState` | `imageName` | `null`/valid → pass-through. Known alias (`new-project`→`components`, …) or unknown → falls back (default `"components"`) instead of throwing. |
 | `SafeIllustration` | `name`, `alt` | Valid → native pass-through. Known alias (`new-project`/`empty`→`emptyStateCharts`, `components`→`object`, `error`→`errorGeneral`, `loading`→`errorHourglass`, …) → repaired. Unknown → falls back to `"emptyStateCharts"`. Missing `alt` defaults to `""`. |
+| `SafeScoreCircle` | `score` | Valid number or numeric string (`"84"`) → rounded integer pass-through. `null`/`undefined`/`""` → falls back silently to `fallback` (default `0`). Out-of-range → clamps to `0..100` with a one-time warn. Non-numeric → falls back to `fallback` with a one-time warn. |
 | `SafeStatisticsTrend` | `direction` | Valid / non-string → pass-through. Alias (`increasing`, `up`, `positive`, …) → repaired. Unknown string → `"increase"`. |
 
 ### Array-coercing wrappers

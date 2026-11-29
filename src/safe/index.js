@@ -15,6 +15,7 @@ export { withSafeArrayProps } from "./withSafeArrayProps.js";
 export { SafeIcon } from "./SafeIcon.js";
 export { SafeIllustration } from "./SafeIllustration.js";
 export { SafeEmptyState } from "./SafeEmptyState.js";
+export { SafeScoreCircle } from "./SafeScoreCircle.js";
 export { SafeStatisticsTrend } from "./SafeStatisticsTrend.js";
 export {
   SafeAvatarStack,

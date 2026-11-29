@@ -98,6 +98,14 @@ export interface SafeEmptyStateProps {
   [prop: string]: unknown;
 }
 
+export interface SafeScoreCircleProps {
+  /** 0–100 score; numeric strings coerce silently, null/undefined/invalid fall back to `fallback` (default 0), out-of-range values clamp to 0..100. */
+  score?: number | string | null;
+  /** Fallback score when `score` is missing or non-numeric. Default 0. */
+  fallback?: number;
+  [prop: string]: unknown;
+}
+
 export interface SafeStatisticsTrendProps {
   /** "increase" | "decrease"; aliases like "increasing"/"up" auto-repair, anything else defaults to "increase". */
   direction?: "increase" | "decrease" | (string & {});
@@ -120,6 +128,7 @@ export interface SafeStepIndicatorProps {
 export declare const SafeIcon: ComponentType<SafeIconProps>;
 export declare const SafeIllustration: ComponentType<SafeIllustrationProps>;
 export declare const SafeEmptyState: ComponentType<SafeEmptyStateProps>;
+export declare const SafeScoreCircle: ComponentType<SafeScoreCircleProps>;
 export declare const SafeStatisticsTrend: ComponentType<SafeStatisticsTrendProps>;
 export declare const SafeSelect: ComponentType<SafeOptionsProps>;
 export declare const SafeMultiSelect: ComponentType<SafeOptionsProps>;

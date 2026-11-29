@@ -258,10 +258,37 @@ const hasLabels = (labels) => labels && Object.keys(labels).length > 0;
  * `x` defaults to the first dimension, `y` to the first measure, and `group`
  * (series colour) to the second dimension when there is one.
  */
-export const CrmChart = ({
+const buildStaticDataSource = ({ rows, labels, loading, error }) => {
+  const resolvedRows = Array.isArray(rows) ? rows : EMPTY_ARRAY;
+  const resolvedError =
+    error == null
+      ? null
+      : typeof error === "string"
+        ? Object.assign(new Error(error), { code: "FAILED" })
+        : error;
+  const isLoading = !!loading;
+  return {
+    rows: resolvedRows,
+    labels: labels || EMPTY_OBJECT,
+    formattedRows: undefined,
+    truncated: false,
+    error: resolvedError,
+    errorMessage: resolvedError
+      ? resolvedError.message || "Failed to fetch record aggregation results"
+      : null,
+    loading: isLoading,
+    isLoading,
+    isStale: false,
+    dataAge: null,
+    isEmpty: !isLoading && !resolvedError && resolvedRows.length === 0,
+    response: null,
+  };
+};
+
+const CrmChartView = ({
+  dataSource,
   dependency,
   type = "bar",
-  format,
   x,
   y,
   group,
@@ -287,7 +314,6 @@ export const CrmChart = ({
   statusLabels,
   chartProps = EMPTY_OBJECT,
 }) => {
-  const dataSource = useRecordAggregationDataSource(dependency, { format });
   const labels = { ...DEFAULT_STATUS_LABELS, ...(statusLabels || EMPTY_OBJECT) };
 
   const keys = useMemo(() => getAggregationRowKeys(dependency), [dependency]);
@@ -309,10 +335,15 @@ export const CrmChart = ({
       ? { data: chartRows, options: { propertyLabels: dataSource.labels } }
       : chartRows;
 
+  // HubSpot's experimental PieChart clips wide left callout labels when paired
+  // with a legend; default showDataLabels to false on pie charts unless opted in.
+  const resolvedShowDataLabels =
+    showDataLabels !== undefined ? showDataLabels : type === "pie" ? false : undefined;
+
   const options = {
     showLegend: showLegend ?? (type === "pie" || !!groupKey),
     showTooltips,
-    ...(showDataLabels !== undefined ? { showDataLabels } : EMPTY_OBJECT),
+    ...(resolvedShowDataLabels !== undefined ? { showDataLabels: resolvedShowDataLabels } : EMPTY_OBJECT),
     ...(colorList ? { colorList } : EMPTY_OBJECT),
   };
 
@@ -383,6 +414,19 @@ export const CrmChart = ({
       ) : null}
     </AnalyticsFrame>
   );
+};
+
+const CrmChartFromAggregation = ({ dependency, format, ...rest }) => {
+  const dataSource = useRecordAggregationDataSource(dependency, { format });
+  return <CrmChartView dataSource={dataSource} dependency={dependency} {...rest} />;
+};
+
+export const CrmChart = ({ rows, labels, loading, error, dependency, format, ...rest }) => {
+  if (Array.isArray(rows)) {
+    const dataSource = buildStaticDataSource({ rows, labels, loading, error });
+    return <CrmChartView dataSource={dataSource} dependency={dependency} {...rest} />;
+  }
+  return <CrmChartFromAggregation dependency={dependency} format={format} {...rest} />;
 };
 
 // ---------------------------------------------------------------------------
@@ -489,9 +533,9 @@ export const resolveMetricTrend = (metric, context) => {
  * `metrics` defaults to every measure / calculated measure. Values are read
  * from `rows[rowIndex]` (default 0; negative indexes count from the end).
  */
-export const CrmMetricBar = ({
+const CrmMetricBarView = ({
+  dataSource,
   dependency,
-  format,
   metrics,
   rowIndex = 0,
   title,
@@ -506,7 +550,6 @@ export const CrmMetricBar = ({
   showStatus = true,
   statusLabels,
 }) => {
-  const dataSource = useRecordAggregationDataSource(dependency, { format });
   const labels = { ...DEFAULT_STATUS_LABELS, ...(statusLabels || EMPTY_OBJECT) };
 
   const resolvedMetrics = useMemo(() => {
@@ -576,6 +619,19 @@ export const CrmMetricBar = ({
       ) : null}
     </AnalyticsFrame>
   );
+};
+
+const CrmMetricBarFromAggregation = ({ dependency, format, ...rest }) => {
+  const dataSource = useRecordAggregationDataSource(dependency, { format });
+  return <CrmMetricBarView dataSource={dataSource} dependency={dependency} {...rest} />;
+};
+
+export const CrmMetricBar = ({ rows, labels, loading, error, dependency, format, ...rest }) => {
+  if (Array.isArray(rows)) {
+    const dataSource = buildStaticDataSource({ rows, labels, loading, error });
+    return <CrmMetricBarView dataSource={dataSource} dependency={dependency} {...rest} />;
+  }
+  return <CrmMetricBarFromAggregation dependency={dependency} format={format} {...rest} />;
 };
 
 CrmChart.displayName = "CrmChart";

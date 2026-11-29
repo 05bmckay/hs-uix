@@ -16,10 +16,33 @@ expectAssignable<experimental.CrmChartProps>({
 });
 
 expectType<ReactNode>(experimental.CrmChart({ dependency: dep, type: "pie" }));
+expectType<ReactNode>(
+  experimental.CrmChart({
+    rows: [{ dealstage: "closedwon", total_amount: 12000 }],
+    x: "dealstage",
+    y: "total_amount",
+    type: "pie",
+  })
+);
 expectType<ReactNode>(experimental.CrmMetricBar({
   dependency: dep,
   metrics: [{ name: "total_amount", label: "Pipeline", format: "currencyCompact", trend: "previous" }],
 }));
+expectType<ReactNode>(
+  experimental.CrmMetricBar({
+    rows: [{ total_amount: 12000 }],
+    metrics: [{ name: "total_amount", label: "Pipeline", format: "currencyCompact" }],
+  })
+);
+expectType<ReactNode>(
+  experimental.ExpandableSection({
+    maxHeight: 240,
+    expandLabel: "Show all",
+    collapseLabel: "Hide",
+    container: "tile",
+    children: "Long body",
+  })
+);
 
 expectType<ReactElement | null>(experimental.BulkActionRunner({
   context: { crm: { objectTypeId: "0-1", objectIds: [1, 2] } },

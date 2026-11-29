@@ -12,8 +12,9 @@ The next wave of hs-uix, staged for real-world feedback. These APIs build on the
 
 Currently here:
 
-- **CRM Analytics (`CrmChart`, `CrmMetricBar`, `useRecordAggregationDataSource`)** — server-aggregated HubSpot charts (`BarChart`, `LineChart`, `PieChart`) and KPI `Statistics` bars powered by `useRecordAggregation`.
+- **CRM Analytics (`CrmChart`, `CrmMetricBar`, `useRecordAggregationDataSource`)** — server-aggregated HubSpot charts (`BarChart`, `LineChart`, `PieChart`) and KPI `Statistics` bars powered by `useRecordAggregation`, or pre-aggregated client `rows` (great for Free/Starter portals).
 - **`BulkActionRunner`** (+ `bulkRunner` pure helpers) — guided multi-step workflow for `crm-bulk-action` panels/modals (`Review → Configure → Run → Results` with batched progress and failure retry).
+- **`ExpandableSection`** — height-clamped container built on HubSpot's experimental `ExpandableText`, letting you clamp arbitrary JSX cards, feed bodies, or chat threads to `maxHeight` with a native Show more / Show less toggle.
 - **Low-level Skeleton SVG helpers** (`makeSkeletonDataUri`, `SKELETON_WIDTH_TOKENS`) — for composing custom SVG data-URI placeholders.
 
 ---
@@ -51,13 +52,13 @@ const dealPipeline = {
 
 `CrmChart` supports `type="bar" | "line" | "pie"`, auto-infers x/y/group axes and date field types from `dependency`, passes HubSpot's aggregation `labels` as `propertyLabels`, and shows subtle status indicators when results are truncated or served from cache.
 
-Shared props (`CrmChart` and `CrmMetricBar`): `dependency` (required), `format`, `title`, `description`, `container` (`"tile" | "none" | boolean`, default `"none"`), `tileProps`, `loadingLabel`, `errorTitle`, `showStatus` (default `true`), and `statusLabels`.
+Shared props (`CrmChart` and `CrmMetricBar`): `dependency` (required unless `rows` is supplied), `rows` (pre-aggregated rows — bypasses `useRecordAggregation`), `labels`, `loading`, `error`, `format`, `title`, `description`, `container` (`"tile" | "none" | boolean`, default `"none"`), `tileProps`, `loadingLabel`, `errorTitle`, `showStatus` (default `true`), and `statusLabels`.
 
 | `CrmChart` prop | Notes |
 | --- | --- |
 | `type` | `"bar" \| "line" \| "pie"` |
 | `x` / `y` / `group` | Field name or `{ field, label?, fieldType?, format? }`. Inferred from `dependency` when omitted. `group={false}` disables grouping. |
-| `stacking`, `colors`, `colorList`, `showLegend`, `showTooltips`, `showDataLabels` | Passed to the native chart. |
+| `stacking`, `colors`, `colorList`, `showLegend`, `showTooltips`, `showDataLabels` | Passed to the native chart. `showDataLabels` defaults to `false` on `type="pie"` to prevent left-edge SVG label clipping alongside the legend. |
 | `useLabels` / `emptyValueLabel` | Use HubSpot's aggregation labels for dimension values. |
 | `mapRows` | `(rows, dataSource) => rows` to reshape results before charting. |
 | `emptyTitle` / `emptyMessage` / `emptyImageName` | Empty state. |
@@ -135,6 +136,35 @@ Inside `crm-bulk-action` features, HubSpot has been observed reporting `context.
 ### Helpers
 
 Also exported for custom flows and tests: `runBulkJob`, `resolveBulkSelection`, `normalizeOutcome`, `normalizeBatchResult`, `summarizeResults`, `mergeResults`, `chunkIds`, `getObjectTypeLabel`, `formatRecordCount`, `defaultBulkRecordLabel`, `BULK_STATUS`.
+
+---
+
+## `ExpandableSection`
+
+Clamps arbitrary JSX content (long notes, feed items, card stacks) to a pixel `maxHeight` with HubSpot's native Show more / Show less toggle (`ExpandableText` from `@hubspot/ui-extensions/experimental`).
+
+```jsx
+import { ExpandableSection } from "hs-uix/experimental";
+
+<ExpandableSection
+  title="Recent messages"
+  maxHeight={240}
+  expandLabel="Show full thread"
+  collapseLabel="Collapse thread"
+  container="tile"
+  tileProps={{ compact: true }}
+>
+  {messages.map((m) => <MessageTile key={m.id} message={m} />)}
+</ExpandableSection>
+```
+
+| Prop | Default | Notes |
+| --- | --- | --- |
+| `maxHeight` | `200` | Collapsed height cap in pixels. |
+| `expandLabel` / `collapseLabel` | `"Show more"` / `"Show less"` | Toggle button labels. |
+| `expanded` | — | Optional controlled expanded state. |
+| `title` / `description` | — | Optional heading and microcopy rendered above the clamped content. |
+| `container` / `tileProps` | `"none"` / — | Pass `container="tile"` (or `true`) to wrap in a native `Tile`. |
 
 ---
 

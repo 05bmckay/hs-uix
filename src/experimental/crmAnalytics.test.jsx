@@ -518,4 +518,54 @@ describe("CrmMetricBar", () => {
     expect(failed.find(Alert).props.title).toBe("Couldn't load metrics");
     expect(failed.find(Alert).text).toContain("Nope");
   });
+
+  it("supports pre-aggregated rows without calling useRecordAggregation", () => {
+    const renderer = createRenderer("crm.record.tab");
+    renderer.render(
+      <CrmMetricBar
+        rows={[{ pipeline: 250000, deal_count: 8 }]}
+        metrics={[
+          { name: "pipeline", label: "Open pipeline", format: "currencyCompact" },
+          { name: "deal_count", label: "Deals" },
+        ]}
+      />
+    );
+    expect(renderer.mocks.useRecordAggregation.calls.length).toBe(0);
+    expect(renderer.findAll(StatisticsItem).map((i) => [i.props.label, i.props.number])).toEqual([
+      ["Open pipeline", "$250K"],
+      ["Deals", "8"],
+    ]);
+  });
+});
+
+describe("CrmChart — pie defaults and pre-aggregated rows", () => {
+  it("defaults showDataLabels to false on pie charts and allows opting in", () => {
+    const def = createRenderer("crm.record.tab");
+    def.render(
+      <CrmChart
+        type="pie"
+        rows={[
+          { stage: "Discovery", amount: 10000 },
+          { stage: "Closed Won", amount: 50000 },
+        ]}
+        x="stage"
+        y="amount"
+      />
+    );
+    expect(def.mocks.useRecordAggregation.calls.length).toBe(0);
+    expect(def.find(PieChart).props.options.showDataLabels).toBe(false);
+    expect(def.find(PieChart).props.options.showLegend).toBe(true);
+
+    const optIn = createRenderer("crm.record.tab");
+    optIn.render(
+      <CrmChart
+        type="pie"
+        rows={[{ stage: "Discovery", amount: 10000 }]}
+        x="stage"
+        y="amount"
+        showDataLabels={true}
+      />
+    );
+    expect(optIn.find(PieChart).props.options.showDataLabels).toBe(true);
+  });
 });

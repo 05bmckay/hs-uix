@@ -151,7 +151,16 @@ export interface CrmAnalyticsStatusLabels {
 }
 
 export interface CrmAnalyticsFrameProps {
-  dependency: CrmAggregationDependency;
+  /** Aggregation query to run via `useRecordAggregation`. Optional when pre-aggregated `rows` are supplied. */
+  dependency?: CrmAggregationDependency;
+  /** Pre-aggregated rows (e.g., from `useRecordSearch` or static data). When provided, bypasses `useRecordAggregation`. */
+  rows?: AggregationRow[];
+  /** Optional category display labels `{ [field]: { [rawValue]: label } }` paired with `rows`. */
+  labels?: AggregationLabels;
+  /** Optional loading flag when supplying `rows`. */
+  loading?: boolean;
+  /** Optional error when supplying `rows`. */
+  error?: AggregationError | Error | string | null;
   format?: CrmFormatOptions;
   title?: string;
   description?: string;

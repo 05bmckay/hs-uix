@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Icon, Illustration, EmptyState, StatisticsTrend, Select } from "@hubspot/ui-extensions";
+import { Icon, Illustration, EmptyState, ScoreCircle, StatisticsTrend, Select } from "@hubspot/ui-extensions";
 import { SafeIcon } from "./SafeIcon.js";
 import { SafeIllustration } from "./SafeIllustration.js";
 import { SafeEmptyState } from "./SafeEmptyState.js";
+import { SafeScoreCircle } from "./SafeScoreCircle.js";
 import { SafeStatisticsTrend } from "./SafeStatisticsTrend.js";
 import {
   SafeSelect,
@@ -299,5 +300,37 @@ describe("catalogs", () => {
         expect((SAFE_ARRAY_PROPS[name] ?? []).includes(p), `${name}.${p}`).toBe(false);
       }
     }
+  });
+});
+
+describe("SafeScoreCircle", () => {
+  it("passes valid numeric and string CRM scores through silently", () => {
+    const numEl = SafeScoreCircle({ score: 84 });
+    expect(numEl.type).toBe(ScoreCircle);
+    expect(numEl.props.score).toBe(84);
+
+    const strEl = SafeScoreCircle({ score: " 92.6 " });
+    expect(strEl.props.score).toBe(93);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("falls back silently for null, undefined, and empty string", () => {
+    expect(SafeScoreCircle({ score: null }).props.score).toBe(0);
+    expect(SafeScoreCircle({ score: undefined, fallback: 50 }).props.score).toBe(50);
+    expect(SafeScoreCircle({ score: "", fallback: 150 }).props.score).toBe(100);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("clamps out-of-range values and warns once", () => {
+    expect(SafeScoreCircle({ score: 140 }).props.score).toBe(100);
+    expect(SafeScoreCircle({ score: -12 }).props.score).toBe(0);
+    SafeScoreCircle({ score: 140 });
+    expect(console.warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("warns once and falls back for non-numeric values", () => {
+    expect(SafeScoreCircle({ score: "N/A", fallback: 25 }).props.score).toBe(25);
+    expect(SafeScoreCircle({ score: NaN }).props.score).toBe(0);
+    expect(console.warn).toHaveBeenCalledTimes(2);
   });
 });
