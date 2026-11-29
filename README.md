@@ -130,11 +130,11 @@ declarations.
 | `hs-uix/filter` | `FilterBuilder`, filter-tree helpers, `toCrmSearchFilterGroups` | [FilterBuilder](./src/filter/README.md) |
 | `hs-uix/wizard` | `Wizard`, `OnboardingChecklist`, `wizardState` helpers | [Wizard](./src/wizard/README.md) |
 | `hs-uix/crm` | `CrmDataTable`, `CrmAssociationsDataTable`, `CrmKanban`, `CrmLookupSelect`, `CrmRecordPicker`, `useRecord*` data-source hooks, search config and normalizers | [CRM](./src/crm/README.md) |
-| `hs-uix/pages` | `MasterDetailPage`, `SettingsPage`, `useSettingsForm` | [Pages](./src/pages/README.md) |
-| `hs-uix/experimental` | `BulkActionRunner`, `CrmChart`, `CrmMetricBar`, `useRecordAggregationDataSource`, `makeSkeletonDataUri`, `SKELETON_WIDTH_TOKENS` | [Experimental](./src/experimental/README.md) |
+| `hs-uix/pages` | `MasterDetailPage`, `SettingsPage` (with optional `useNativeSettingsView`), `useSettingsForm` | [Pages](./src/pages/README.md) |
+| `hs-uix/experimental` | `BulkActionRunner`, `CrmChart`, `CrmMetricBar` (aggregation or pre-aggregated `rows`), `ExpandableSection`, `useRecordAggregationDataSource`, `makeSkeletonDataUri`, `SKELETON_WIDTH_TOKENS` | [Experimental](./src/experimental/README.md) |
 | `hs-uix/common-components` | `AutoTag`, `AutoStatusTag`, `AvatarStack`, `CollectionToolbar`, `DateRangePicker`, `Icon`, `KeyValueList`, `SectionHeader`, `Skeleton` family, `Spinner`, `StyledText` | [Common components](./src/common-components/README.md) |
 | `hs-uix/utils` | Pure non-JSX helpers: formatters, options, query and filter helpers, tag variants, view adapters, `applyPatches` | [Utilities](./src/utils/README.md) |
-| `hs-uix/safe` | `SafeIcon`, `SafeEmptyState`, `SafeIllustration`, `SafeStatisticsTrend`, `Safe*` collection wrappers | [Safe wrappers](./src/safe/README.md) |
+| `hs-uix/safe` | `SafeIcon`, `SafeEmptyState`, `SafeIllustration`, `SafeScoreCircle`, `SafeStatisticsTrend`, `Safe*` collection wrappers | [Safe wrappers](./src/safe/README.md) |
 
 ```jsx
 import { DataTable } from "hs-uix/datatable";

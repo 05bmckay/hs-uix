@@ -16,14 +16,14 @@ import { FormBuilder } from "hs-uix/form";
 import { Kanban } from "hs-uix/kanban";
 import {
   makeCrmSearchSelectField,
-  useCrmSearchDataSource,
-  useCrmSearchOptions,
-} from "hs-uix/utils";
+  useRecordSearchDataSource,
+  useRecordSearchOptions,
+} from "hs-uix/crm";
 
-// Requires @hubspot/ui-extensions >=0.14.0 for useCrmSearch.
+// Requires @hubspot/ui-extensions >= 1.2.0 for useRecordSearch.
 // This demo intentionally keeps the CRM hook outside hs-uix components:
-// DataTable/Kanban/FormBuilder stay generic, while these adapters provide a
-// small, copyable starting point for HubSpot CRM-backed search.
+// DataTable/Kanban/FormBuilder stay generic, while hs-uix/crm adapters provide
+// a small, copyable starting point for HubSpot CRM-backed search.
 
 const CONTACT_PROPERTIES = ["firstname", "lastname", "email", "createdate", "lifecyclestage"];
 const DEAL_PROPERTIES = ["dealname", "amount", "dealstage", "closedate"];
@@ -70,10 +70,10 @@ const mapContactFilters = (filters) => {
 function ContactTableDemo() {
   const [params, setParams] = useState({ search: "", filters: {}, sort: {}, page: 1 });
 
-  const contacts = useCrmSearchDataSource(params, {
+  const contacts = useRecordSearchDataSource(params, {
     objectType: "0-1",
     properties: CONTACT_PROPERTIES,
-    pageLength: 10,
+    pageSize: 10,
     format: {
       propertiesToFormat: "all",
       formattingOptions: {
@@ -140,10 +140,10 @@ function ContactTableDemo() {
 
 function DealKanbanDemo() {
   const [params, setParams] = useState({ search: "", filters: {} });
-  const deals = useCrmSearchDataSource(params, {
+  const deals = useRecordSearchDataSource(params, {
     objectType: "0-3",
     properties: DEAL_PROPERTIES,
-    pageLength: 100,
+    pageSize: 100,
     format: {
       propertiesToFormat: "all",
       formattingOptions: { currency: { addSymbol: true }, date: { format: "MM-DD-YYYY" } },
@@ -187,12 +187,12 @@ function DealKanbanDemo() {
 function FormCompanyLookupDemo() {
   const [query, setQuery] = useState("");
   const [values, setValues] = useState({ companyId: "" });
-  const companyOptions = useCrmSearchOptions(
+  const companyOptions = useRecordSearchOptions(
     { search: query },
     {
       objectType: "0-2",
       properties: COMPANY_PROPERTIES,
-      pageLength: 20,
+      pageSize: 20,
       rowIdField: "objectId",
       row: { mapRecord: (record) => ({ objectId: record.objectId, ...record.properties }) },
       option: {
@@ -210,7 +210,7 @@ function FormCompanyLookupDemo() {
           name: "companyId",
           label: "Company result",
           placeholder: "Choose a matching company",
-          description: "Options are backed by useCrmSearch.",
+          description: "Options are backed by useRecordSearch.",
         },
         companyOptions
       ),
@@ -246,7 +246,7 @@ function CrmSearchDemo() {
 
   return (
     <Flex direction="column" gap="medium">
-      <Text format={{ fontWeight: "bold" }}>hs-uix + HubSpot useCrmSearch demo</Text>
+      <Text format={{ fontWeight: "bold" }}>hs-uix + HubSpot useRecordSearch demo</Text>
       <Text>
         Try one pattern at a time: DataTable server-side search, Kanban CRM-backed cards, or FormBuilder
         search-backed select options.
@@ -258,7 +258,7 @@ function CrmSearchDemo() {
       </Inline>
       <Box>{view === "table" ? <ContactTableDemo /> : view === "kanban" ? <DealKanbanDemo /> : <FormCompanyLookupDemo />}</Box>
       <Text>
-        Adapter source: <Link href="https://github.com/05bmckay/hs-uix">hs-uix/utils</Link>
+        Adapter source: <Link href="https://github.com/05bmckay/hs-uix">hs-uix/crm</Link>
       </Text>
     </Flex>
   );
